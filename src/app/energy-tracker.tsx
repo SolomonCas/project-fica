@@ -18,72 +18,135 @@ import OrientationModal from "../components/OrientationModal";
 import RandomizerModal from "../components/RandomizerModal";
 import type { Orientation } from "../types/screen";
 import { Colors, Spacing, FontSize } from "../constants/theme";
-import type { Player, Turn } from "../types/player";
+import {
+  type Player,
+  State,
+  type EnergyOption,
+  type Turn,
+} from "../types/game";
 
 export default function EnergyTrackerScreen() {
-  let initEnergy: number = INITIAL_ENERGY;
-  let incrementEnergy: number = INITIAL_INCREMENT;
-  let decrementEnergy: number = INITIAL_DECREMENT;
-  let blastEnergy: number = ENERGY_BLAST;
-  let chargeEnergy: number = ENERGY_CHARGE;
-  let maxEnergy: number = MAX_ENERGY;
-  let players: Player[] = [];
-  let numPlayers: number = INITIAL_PLAYERS;
+  const energyOption: EnergyOption = {
+    init_energy: INITIAL_ENERGY,
+    inc_energy: INITIAL_INCREMENT,
+    dec_energy: INITIAL_DECREMENT,
+    blast_energy: ENERGY_BLAST,
+    charge_energy: ENERGY_CHARGE,
+    max_energy: MAX_ENERGY,
+  };
+  const [players, setPlayers] = useState<Player[]>([
+    {
+      player_id: `${Date.now()}-Player-1`,
+      energy: energyOption.init_energy,
+      turn_log: [],
+    },
+  ]);
   const router = useRouter();
   const [orientationModalVisible, setOrientationModalVisible] =
     useState<boolean>(true);
   const [menuVisible, setMenuVisible] = useState<boolean>(false);
   const [randomizerVisible, setRandomizerVisible] = useState<boolean>(false);
-  const [currPlayer, setCurrPlayer] = useState<Player | undefined>(undefined);
-  const [currEnergy, setCurrEnergy] = useState<number>(initEnergy);
   const [currTurn, setCurrTurn] = useState<number>(1);
 
-  const generatePlayers = () => {
-    for (let i = 0; i < numPlayers; i++) {
-      players.push({
-        player_id: `${Date.now()}-Player-${i + 1}`,
-        energy: initEnergy,
-        turn_log: [],
-      });
-    }
-    setCurrPlayer(players[0]);
+  // const generatePlayers = () => {
+  //   for (let i = 0; i < numPlayers; i++) {
+  //     players.push({
+  //       player_id: `${Date.now()}-Player-${i + 1}`,
+  //       energy: initEnergy,
+  //       turn_log: [],
+  //     });
+  //   }
+  //   setCurrPlayer(players[0]);
+  // };
+
+  const updatePlayer = (
+    id: string,
+    transform: (p: Player) => Player,
+    logEntry?: Omit<Turn, "no">, // caller provides everything except turn number
+  ) => {
+    setPlayers((prev) =>
+      prev.map((p) => {
+        if (p.player_id !== id) return p;
+        const updated = transform(p);
+        if (!logEntry) return updated;
+        return {
+          ...updated,
+          turn_log: [...updated.turn_log, { no: currTurn, ...logEntry }],
+        };
+      }),
+    );
   };
 
-  const handleIncrement = () => {
-    setCurrEnergy((prev) => Math.min(prev + incrementEnergy, MAX_ENERGY));
-  };
-  const handleDecrement = () => {
-    setCurrEnergy((prev) => Math.max(prev - decrementEnergy, 0));
-  };
-  const handleEnergyBlast = () => {
-    if (currEnergy < blastEnergy) {
+  const handleIncrement = (player: Player, input_inc?: number) => {
+    if (
+      player.energy >= energyOption.max_energy ||
+      (input_inc !== undefined && input_inc === 0)
+    )
       return;
-    }
-    setCurrEnergy((prev) => prev - blastEnergy);
+    const gained = Math.min(
+      input_inc ?? energyOption.inc_energy,
+      energyOption.max_energy - player.energy,
+    );
+
+    updatePlayer(
+      player.player_id,
+      (p) => ({ ...p, energy: p.energy + gained }),
+      {
+        state: State.GAIN_ENERGY,
+        value: gained,
+        description: `+${gained} energy`,
+      },
+    );
   };
-  const handleNextTurn = () => {
-    const newTurn: Turn = {
-      no: currTurn,
-      init_energy: currPlayer?.energy ?? currEnergy,
-      final_energy: currEnergy,
-    };
 
-    const currIndex = currTurn % numPlayers;
-    const nextIndex = (currTurn + 1) % numPlayers;
+  const handleDecrement = (player: Player, input_dec?: number) => {
+    if (player.energy <= 0 || (input_dec !== undefined && (input_dec === 0 || player.energy - input_dec < 0)))
+      return;
+    const lost = Math.min(input_dec ?? energyOption.dec_energy, player.energy);
 
-    players[currIndex] = {
-      player_id:
-        currPlayer?.player_id ?? `${Date.now()}-Player-${currIndex + 1}`,
-      energy: currEnergy,
-      turn_log: [...(currPlayer?.turn_log ?? []), newTurn],
-    };
+    updatePlayer(player.player_id, (p) => ({ ...p, energy: p.energy - lost }), {
+      state: State.LOSS_ENERGY,
+      value: lost,
+      description: `-${lost} energy`,
+    });
+  };
+
+  const handleEnergyBlast = (player: Player) => {
+    if (player.energy < energyOption.blast_energy) return;
+
+    updatePlayer(
+      player.player_id,
+      (p) => ({ ...p, energy: p.energy - energyOption.blast_energy }),
+      {
+        state: State.BLAST_ENERGY,
+        value: energyOption.blast_energy,
+        description: `Energy Blast −${energyOption.blast_energy}`,
+      },
+    );
+  };
+
+  const handleNextTurn = (player: Player) => {
+    const charged = Math.min(
+      energyOption.charge_energy,
+      energyOption.max_energy - player.energy,
+    );
+
+    updatePlayer(
+      player.player_id,
+      (p) => ({ ...p, energy: p.energy + charged }),
+      {
+        state: State.NEXT_TURN,
+        value: charged,
+        description: `Turn ${currTurn} end — charged +${charged}`,
+      },
+    );
 
     setCurrTurn((prev) => prev + 1);
-    setCurrPlayer(players[nextIndex]);
   };
 
-  const handleSelectModal = async (orientation: Orientation) => {
+  const handleSelectModal = async (orientation: Orientation = "portrait") => {
     setOrientationModalVisible(false);
+    setMenuVisible(false);
     if (orientation === "portrait") {
       await lockAsync(OrientationLock.PORTRAIT_UP);
     } else {
@@ -105,7 +168,7 @@ export default function EnergyTrackerScreen() {
       <OrientationModal
         visible={orientationModalVisible}
         onSelect={handleSelectModal}
-        onClose={handleCloseModal}
+        onClose={() => handleCloseModal()}
       />
 
       <RandomizerModal
@@ -116,14 +179,17 @@ export default function EnergyTrackerScreen() {
       {!orientationModalVisible && (
         <>
           <View style={{ flex: 1 }}>
-            <EnergyCounter
-              energy={currEnergy}
-              energyBlast={blastEnergy}
-              onIncrement={handleIncrement}
-              onDecrement={handleDecrement}
-              onEnergyBlast={handleEnergyBlast}
-              onNextTurn={handleNextTurn}
-            />
+            {players.map((player) => (
+              <EnergyCounter
+                key={player.player_id}
+                player={player}
+                energyOption={energyOption}
+                onIncrement={handleIncrement}
+                onDecrement={handleDecrement}
+                onEnergyBlast={handleEnergyBlast}
+                onNextTurn={handleNextTurn}
+              />
+            ))}
           </View>
           <Pressable
             style={styles.fab}
@@ -139,6 +205,16 @@ export default function EnergyTrackerScreen() {
                 onPress={() => setMenuVisible(false)}
               />
               <View style={styles.menu}>
+                <Pressable
+                  style={styles.menuItem}
+                  onPress={() => {
+                    setOrientationModalVisible(true);
+                  }}
+                >
+                  <Text style={styles.menuItemText}>Change Orientation</Text>
+                </Pressable>
+
+                <View style={styles.menuDivider} />
                 <Pressable
                   style={styles.menuItem}
                   onPress={() => {

@@ -1,0 +1,330 @@
+import { useState } from "react";
+import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { Colors, FontSize, Spacing } from "../constants/theme";
+
+type Props = {
+  visible: boolean;
+  currentEnergy: number;
+  maxEnergy: number;
+  onAdd: (value: number) => void;
+  onSubtract: (value: number) => void;
+  onClose: () => void;
+};
+
+const NUMPAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"];
+
+export default function EnergyInputModal({
+  visible,
+  currentEnergy,
+  maxEnergy,
+  onAdd,
+  onSubtract,
+  onClose,
+}: Props) {
+  const [input, setInput] = useState<string>("0");
+
+  const inputValue = parseInt(input, 10) || 0;
+  const previewAdd = Math.min(currentEnergy + inputValue, maxEnergy);
+  const previewSub = currentEnergy - inputValue;
+  const canAdd = inputValue > 0 && previewAdd <= maxEnergy;
+  const canSubtract = inputValue > 0 && previewSub >= 0;
+
+  const handleKey = (key: string) => {
+    if (key === "C") {
+      setInput("0");
+      return;
+    }
+    if (key === "⌫") {
+      setInput((prev) => (prev.length <= 1 ? "0" : prev.slice(0, -1)));
+      return;
+    }
+    setInput((prev) => {
+      if (prev === "0") return key;
+      if (prev.length >= 3) return prev;
+      return prev + key;
+    });
+  };
+
+  const handleAdd = () => {
+    if (!canAdd) return;
+    onAdd(inputValue);
+    setInput("0");
+    onClose();
+  };
+
+  const handleSubtract = () => {
+    if (!canSubtract) return;
+    onSubtract(inputValue);
+    setInput("0");
+    onClose();
+  };
+
+  const handleClose = () => {
+    setInput("0");
+    onClose();
+  };
+
+  return (
+    <Modal
+      transparent={false}
+      animationType="slide"
+      visible={visible}
+      onRequestClose={handleClose}
+    >
+      <SafeAreaView style={styles.container}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>ADJUST ENERGY</Text>
+          <TouchableOpacity
+            onPress={handleClose}
+            style={styles.closeBtn}
+            activeOpacity={0.7}
+          >
+            <MaterialCommunityIcons
+              name="close"
+              size={24}
+              color={Colors.muted}
+            />
+          </TouchableOpacity>
+        </View>
+
+        {/* Center block — preview sits just above numpad */}
+        <View style={styles.centerBlock}>
+          <View style={styles.previewRow}>
+            <View style={styles.previewBox}>
+              <Text style={styles.previewLabel}>AFTER −</Text>
+              <Text
+                style={[
+                  styles.previewVal,
+                  canSubtract ? styles.previewLoss : styles.previewDisabled,
+                ]}
+              >
+                {previewSub}
+              </Text>
+            </View>
+
+            <View style={styles.currentBox}>
+              <Text style={styles.currentLabel}>ENERGY</Text>
+              <Text style={styles.currentVal}>{currentEnergy}</Text>
+              <Text style={styles.inputDisplay}>
+                {inputValue > 0 ? `± ${inputValue}` : "—"}
+              </Text>
+            </View>
+
+            <View style={styles.previewBox}>
+              <Text style={styles.previewLabel}>AFTER +</Text>
+              <Text
+                style={[
+                  styles.previewVal,
+                  canAdd ? styles.previewGain : styles.previewDisabled,
+                ]}
+              >
+                {previewAdd}
+              </Text>
+            </View>
+          </View>
+
+          {/* Numpad */}
+          <View style={styles.numpad}>
+            {NUMPAD.map((key) => (
+              <TouchableOpacity
+                key={key}
+                style={[styles.key]}
+                onPress={() => handleKey(key)}
+                activeOpacity={0.7}
+              >
+                <Text
+                  style={[
+                    styles.keyText,
+                    (key === "C" || key === "⌫") && styles.keyTextUtil,
+                  ]}
+                >
+                  {key}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Actions */}
+          <View style={styles.actions}>
+            <TouchableOpacity
+              style={[
+                styles.actionBtn,
+                styles.subtractBtn,
+                !canSubtract && styles.actionBtnDisabled,
+              ]}
+              onPress={handleSubtract}
+              disabled={!canSubtract}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.actionBtnText}>− SUBTRACT</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.actionBtn,
+                styles.addBtn,
+                !canAdd && styles.actionBtnDisabled,
+              ]}
+              onPress={handleAdd}
+              disabled={!canAdd}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.actionBtnText}>+ ADD</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+    alignItems: "center",
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.xl,
+    justifyContent: "space-between",
+  },
+
+  centerBlock: {
+    flex: 1,
+    width: "100%",
+    justifyContent: "center",
+    gap: Spacing.md,
+  },
+
+  // Header
+  header: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: Spacing.sm,
+    marginBottom: Spacing.xs,
+  },
+  headerTitle: {
+    color: Colors.muted,
+    fontSize: FontSize.sm,
+    letterSpacing: 4,
+    fontWeight: "600",
+    flex: 1,
+    textAlign: "center",
+  },
+  closeBtn: {
+    position: "absolute",
+    right: 0,
+    padding: Spacing.xs,
+  },
+
+  // Preview
+  previewRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    width: "100%",
+    paddingVertical: Spacing.sm,
+  },
+  previewBox: {
+    flex: 1,
+    alignItems: "center",
+    gap: 4,
+  },
+  previewLabel: {
+    color: Colors.muted,
+    fontSize: FontSize.sm,
+    letterSpacing: 2,
+  },
+  previewVal: {
+    fontSize: FontSize.xl,
+    fontWeight: "700",
+  },
+  previewGain: { color: Colors.gainEnergy },
+  previewLoss: { color: Colors.lossEnergy },
+  previewDisabled: { color: Colors.muted },
+  currentBox: {
+    flex: 1.4,
+    alignItems: "center",
+    gap: 2,
+  },
+  currentLabel: {
+    color: Colors.muted,
+    fontSize: FontSize.sm,
+    letterSpacing: 3,
+  },
+  currentVal: {
+    color: Colors.text,
+    fontSize: 48,
+    fontWeight: "700",
+    lineHeight: 52,
+  },
+  inputDisplay: {
+    color: Colors.primary,
+    fontSize: FontSize.md,
+    fontWeight: "600",
+    letterSpacing: 1,
+  },
+
+  // Numpad
+  numpad: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    width: "100%",
+    gap: Spacing.sm,
+    justifyContent: "center",
+  },
+  key: {
+    width: "30%",
+    height: 52, // explicit height instead of aspectRatio
+    backgroundColor: Colors.surface,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: Colors.border + "33",
+  },
+  keyText: {
+    color: Colors.text,
+    fontSize: FontSize.lg,
+    fontWeight: "500",
+    textAlign: "center",
+    textAlignVertical: "center", // Android fix
+    includeFontPadding: false, // Android fix — removes hidden font padding that shifts text up
+    lineHeight: 52, // match the key height so text sits true-center
+  },
+  keyTextUtil: {
+    color: Colors.muted,
+    fontSize: FontSize.md,
+    includeFontPadding: false,
+    lineHeight: 52,
+  },
+  // Actions
+  actions: {
+    flexDirection: "row",
+    gap: Spacing.md,
+    width: "100%",
+  },
+  actionBtn: {
+    flex: 1,
+    paddingVertical: Spacing.md,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  addBtn: { backgroundColor: Colors.primary },
+  subtractBtn: {
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: Colors.lossEnergy,
+  },
+  actionBtnDisabled: { opacity: 0.35 },
+  actionBtnText: {
+    color: Colors.text,
+    fontWeight: "700",
+    fontSize: FontSize.md,
+    letterSpacing: 1.5,
+  },
+});

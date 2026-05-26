@@ -11,6 +11,7 @@ export default function RootLayout() {
           headerShown: false,
           contentStyle: { backgroundColor: Colors.background },
           animation: 'fade',
+          orientation: 'portrait'
         }}
       />
     </>

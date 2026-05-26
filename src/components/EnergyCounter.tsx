@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import {
   View,
   Text,
@@ -6,77 +6,102 @@ import {
   StyleSheet,
   Animated,
 } from "react-native";
+import EnergyInputModal from "./EnergyInputModal";
 import { Colors, FontSize, Spacing } from "../constants/theme";
+import type { EnergyOption, Player } from "../types/game";
 
 type Props = {
-  energy: number;
-  energyBlast: number;
-  onIncrement: () => void;
-  onDecrement: () => void;
-  onNextTurn: () => void;
-  onEnergyBlast: () => void;
+  player: Player;
+  energyOption: EnergyOption;
+  onIncrement: (player: Player, input_inc?: number) => void;
+  onDecrement: (player: Player, input_dec?: number) => void;
+  onEnergyBlast: (player: Player) => void;
+  onNextTurn: (player: Player) => void;
 };
 
-const FLASH_INCREASE = Colors.gainEnergy;
-const FLASH_DECREASE = Colors.lossEnergy;
-
 export default function EnergyCounter({
-  energy,
-  energyBlast,
+  player,
+  energyOption,
   onIncrement,
   onDecrement,
-  onNextTurn,
   onEnergyBlast,
+  onNextTurn,
 }: Props) {
-  const flashAnim = useRef(new Animated.Value(0)).current;
-  const flashColorRef = useRef(FLASH_INCREASE);
-  const canBlast = energy >= energyBlast;
+  const [inputModalVisible, setInputModalVisible] = useState<boolean>(false);
+  const gainAnim = useRef(new Animated.Value(0)).current;
+  const lossAnim = useRef(new Animated.Value(0)).current;
 
-  const triggerFlash = (color: string) => {
-    flashColorRef.current = color;
-    flashAnim.setValue(1);
-    Animated.timing(flashAnim, {
+  const canBlast = player.energy >= energyOption.blast_energy;
+  const canIncrement =
+    player.energy + energyOption.inc_energy <= energyOption.max_energy;
+  const canDecrement = player.energy - energyOption.dec_energy >= 0;
+
+  const triggerFlash = (anim: Animated.Value) => {
+    gainAnim.stopAnimation();
+    lossAnim.stopAnimation();
+    gainAnim.setValue(0);
+    lossAnim.setValue(0);
+
+    anim.setValue(1);
+    Animated.timing(anim, {
       toValue: 0,
-      duration: 600,
+      duration: 500,
       useNativeDriver: false,
     }).start();
   };
 
+  const handleModalAdd = (value: number) => {
+    triggerFlash(gainAnim);
+    onIncrement(player, value);
+  };
+
+  const handleModalSubtract = (value: number) => {
+    triggerFlash(lossAnim);
+    onDecrement(player, value);
+  };
+
   const handleIncrement = () => {
-    triggerFlash(FLASH_INCREASE);
-    onIncrement();
+    if (!canIncrement) return;
+    triggerFlash(gainAnim);
+    onIncrement(player);
   };
 
   const handleDecrement = () => {
-    triggerFlash(FLASH_DECREASE);
-    onDecrement();
+    if (!canDecrement) return;
+    triggerFlash(lossAnim);
+    onDecrement(player);
   };
 
   const handleNextTurn = () => {
-    triggerFlash(FLASH_INCREASE);
-    onNextTurn();
+    triggerFlash(gainAnim);
+    onNextTurn(player);
   };
 
   const handleEnergyBlast = () => {
-    triggerFlash(FLASH_DECREASE);
-    onEnergyBlast();
+    if (!canBlast) return;
+    triggerFlash(lossAnim);
+    onEnergyBlast(player);
   };
-
-  const flashBackgroundColor = flashAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["transparent", flashColorRef.current],
-  });
 
   return (
     <View style={styles.container}>
+      {/* Flash layers */}
       <Animated.View
         style={[
           StyleSheet.absoluteFill,
-          { backgroundColor: flashBackgroundColor },
+          { backgroundColor: Colors.gainEnergy, opacity: gainAnim },
+        ]}
+        pointerEvents="none"
+      />
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: Colors.lossEnergy, opacity: lossAnim },
         ]}
         pointerEvents="none"
       />
 
+      {/* Left half — decrement */}
       <TouchableOpacity
         style={[styles.half, styles.halfLeft]}
         onPress={handleDecrement}
@@ -85,6 +110,7 @@ export default function EnergyCounter({
         <Text style={styles.halfHint}>−</Text>
       </TouchableOpacity>
 
+      {/* Right half — increment */}
       <TouchableOpacity
         style={[styles.half, styles.halfRight]}
         onPress={handleIncrement}
@@ -94,17 +120,30 @@ export default function EnergyCounter({
       </TouchableOpacity>
 
       <View style={styles.centerBlock} pointerEvents="box-none">
-        <Text style={styles.label}>ENERGY</Text>
-        <Text style={[styles.count, energy === 0 && styles.zero]}>
-          {energy}
-        </Text>
-        <TouchableOpacity
-          style={styles.nextTurnBtn}
-          onPress={handleNextTurn}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.nextTurnText}>NEXT TURN</Text>
-        </TouchableOpacity>
+        <View style={styles.centerInteractive} pointerEvents="box-none">
+          <TouchableOpacity
+            onPress={() => setInputModalVisible(true)}
+            activeOpacity={0.7}
+            style={styles.energyTapTarget}
+          >
+            <Text style={styles.label}>ENERGY</Text>
+            <Text style={[styles.count, player.energy === 0 && styles.zero]}>
+              {player.energy}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.nextTurnBtn}
+            onPress={handleNextTurn}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.nextTurnText}>NEXT TURN</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Energy Blast */}
+      <View style={styles.blastContainer} pointerEvents="box-none">
         <TouchableOpacity
           style={[styles.blastBtn, !canBlast && styles.blastBtnDisabled]}
           onPress={handleEnergyBlast}
@@ -118,6 +157,15 @@ export default function EnergyCounter({
           </Text>
         </TouchableOpacity>
       </View>
+
+      <EnergyInputModal
+        visible={inputModalVisible}
+        currentEnergy={player.energy}
+        maxEnergy={energyOption.max_energy}
+        onAdd={handleModalAdd}
+        onSubtract={handleModalSubtract}
+        onClose={() => setInputModalVisible(false)}
+      />
     </View>
   );
 }
@@ -150,6 +198,9 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
+  },
+  centerInteractive: {
+    alignItems: "center",
     gap: Spacing.sm,
   },
   label: {
@@ -167,6 +218,12 @@ const styles = StyleSheet.create({
   zero: {
     color: Colors.muted,
   },
+  energyTapTarget: {
+    alignItems: "center",
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.sm,
+  },
   nextTurnBtn: {
     marginTop: Spacing.sm,
     paddingVertical: Spacing.sm,
@@ -181,10 +238,14 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     fontWeight: "600",
   },
-  blastBtn: {
+  blastContainer: {
     position: "absolute",
     bottom: Spacing.xl * 2,
-    alignSelf: "center",
+    left: 0,
+    right: 0,
+    alignItems: "center",
+  },
+  blastBtn: {
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.xl,
     borderRadius: 10,
