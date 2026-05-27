@@ -1,5 +1,4 @@
 import { StyleSheet, View, Pressable, Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { lockAsync, OrientationLock } from "expo-screen-orientation";
 import { useState } from "react";
 import { useRouter } from "expo-router";
@@ -24,6 +23,7 @@ import {
   type EnergyOption,
   type Turn,
 } from "../types/game";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function EnergyTrackerScreen() {
   const energyOption: EnergyOption = {
@@ -100,7 +100,11 @@ export default function EnergyTrackerScreen() {
   };
 
   const handleDecrement = (player: Player, input_dec?: number) => {
-    if (player.energy <= 0 || (input_dec !== undefined && (input_dec === 0 || player.energy - input_dec < 0)))
+    if (
+      player.energy <= 0 ||
+      (input_dec !== undefined &&
+        (input_dec === 0 || player.energy - input_dec < 0))
+    )
       return;
     const lost = Math.min(input_dec ?? energyOption.dec_energy, player.energy);
 
@@ -251,7 +255,6 @@ export default function EnergyTrackerScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   fab: {
     position: "absolute",

@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Animated,
+  useWindowDimensions,
 } from "react-native";
 import EnergyInputModal from "./EnergyInputModal";
 import { Colors, FontSize, Spacing } from "../constants/theme";
@@ -30,6 +31,8 @@ export default function EnergyCounter({
   const [inputModalVisible, setInputModalVisible] = useState<boolean>(false);
   const gainAnim = useRef(new Animated.Value(0)).current;
   const lossAnim = useRef(new Animated.Value(0)).current;
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
 
   const canBlast = player.energy >= energyOption.blast_energy;
   const canIncrement =
@@ -83,6 +86,9 @@ export default function EnergyCounter({
     onEnergyBlast(player);
   };
 
+  const countFontSize = isLandscape ? 52 : 96;
+  const countLineHeight = isLandscape ? 56 : 104;
+
   return (
     <View style={styles.container}>
       {/* Flash layers */}
@@ -119,15 +125,28 @@ export default function EnergyCounter({
         <Text style={styles.halfHint}>+</Text>
       </TouchableOpacity>
 
+      {/* Center content */}
       <View style={styles.centerBlock} pointerEvents="box-none">
-        <View style={styles.centerInteractive} pointerEvents="box-none">
+        <View
+          style={[
+            styles.centerInteractive,
+            isLandscape && styles.centerInteractiveLandscape,
+          ]}
+          pointerEvents="box-none"
+        >
           <TouchableOpacity
             onPress={() => setInputModalVisible(true)}
             activeOpacity={0.7}
             style={styles.energyTapTarget}
           >
             <Text style={styles.label}>ENERGY</Text>
-            <Text style={[styles.count, player.energy === 0 && styles.zero]}>
+            <Text
+              style={[
+                styles.count,
+                player.energy === 0 && styles.zero,
+                { fontSize: countFontSize, lineHeight: countLineHeight },
+              ]}
+            >
               {player.energy}
             </Text>
           </TouchableOpacity>
@@ -139,24 +158,49 @@ export default function EnergyCounter({
           >
             <Text style={styles.nextTurnText}>NEXT TURN</Text>
           </TouchableOpacity>
+
+          {/* Blast inline in landscape so it doesn't overlap */}
+          {isLandscape && (
+            <TouchableOpacity
+              style={[
+                styles.blastBtn,
+                !canBlast && styles.blastBtnDisabled,
+                styles.blastBtnLandscape,
+              ]}
+              onPress={handleEnergyBlast}
+              activeOpacity={canBlast ? 0.7 : 1}
+              disabled={!canBlast}
+            >
+              <Text
+                style={[
+                  styles.blastText,
+                  !canBlast && styles.blastTextDisabled,
+                ]}
+              >
+                ⚡ ENERGY BLAST
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
-      {/* Energy Blast */}
-      <View style={styles.blastContainer} pointerEvents="box-none">
-        <TouchableOpacity
-          style={[styles.blastBtn, !canBlast && styles.blastBtnDisabled]}
-          onPress={handleEnergyBlast}
-          activeOpacity={canBlast ? 0.7 : 1}
-          disabled={!canBlast}
-        >
-          <Text
-            style={[styles.blastText, !canBlast && styles.blastTextDisabled]}
+      {/* Blast absolute — portrait only */}
+      {!isLandscape && (
+        <View style={styles.blastContainer} pointerEvents="box-none">
+          <TouchableOpacity
+            style={[styles.blastBtn, !canBlast && styles.blastBtnDisabled]}
+            onPress={handleEnergyBlast}
+            activeOpacity={canBlast ? 0.7 : 1}
+            disabled={!canBlast}
           >
-            ⚡ ENERGY BLAST
-          </Text>
-        </TouchableOpacity>
-      </View>
+            <Text
+              style={[styles.blastText, !canBlast && styles.blastTextDisabled]}
+            >
+              ⚡ ENERGY BLAST
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <EnergyInputModal
         visible={inputModalVisible}
@@ -203,6 +247,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.sm,
   },
+  centerInteractiveLandscape: {
+    gap: Spacing.xs,
+  },
   label: {
     color: Colors.muted,
     fontSize: FontSize.lg,
@@ -211,9 +258,7 @@ const styles = StyleSheet.create({
   },
   count: {
     color: Colors.text,
-    fontSize: 96,
     fontWeight: "700",
-    lineHeight: 104,
   },
   zero: {
     color: Colors.muted,
@@ -222,10 +267,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.xs,
     paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.sm,
+    paddingVertical: Spacing.xs,
   },
   nextTurnBtn: {
-    marginTop: Spacing.sm,
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.xl,
     borderRadius: 8,
@@ -250,6 +294,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
     borderRadius: 10,
     backgroundColor: Colors.primary,
+  },
+  blastBtnLandscape: {
+    paddingVertical: Spacing.sm, // slimmer in landscape
   },
   blastBtnDisabled: {
     backgroundColor: Colors.surface,

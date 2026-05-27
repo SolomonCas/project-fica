@@ -5,7 +5,7 @@ import { Colors } from '../constants/theme';
 export default function RootLayout() {
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style="auto" /> 
       <Stack
         screenOptions={{
           headerShown: false,

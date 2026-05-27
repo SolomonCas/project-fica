@@ -155,5 +155,6 @@ const styles = StyleSheet.create({
     color: Colors.muted,
     fontSize: FontSize.sm,
     letterSpacing: 2,
+    padding: Spacing.md
   },
 });
