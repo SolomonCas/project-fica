@@ -7,7 +7,8 @@ import {
   TouchableOpacity,
   Pressable,
 } from "react-native";
-import { Colors, FontSize, Spacing } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
+import type { ColorPalette } from "../constants/theme";
 
 type Props = {
   visible: boolean;
@@ -17,11 +18,13 @@ type Props = {
 const DICE_FACES = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
 export default function RandomizerModal({ visible, onClose }: Props) {
+  const { Colors, Spacing, FontSize } = useTheme();
+  const styles = makeStyles(Colors, Spacing, FontSize);
+
   const [coinResult, setCoinResult] = useState<string | null>(null);
   const [diceResult, setDiceResult] = useState<number | null>(null);
 
   const flipCoin = () => {
-    setCoinResult(null);
     setCoinResult(Math.random() < 0.5 ? "Heads" : "Tails");
   };
 
@@ -46,7 +49,7 @@ export default function RandomizerModal({ visible, onClose }: Props) {
                 onPress={flipCoin}
                 activeOpacity={0.75}
               >
-                <Text style={styles.result}>{coinResult}</Text>
+                <Text style={styles.result}>{coinResult ?? "?"}</Text>
               </TouchableOpacity>
             </View>
 
@@ -60,9 +63,7 @@ export default function RandomizerModal({ visible, onClose }: Props) {
                 activeOpacity={0.75}
               >
                 <Text style={styles.result}>
-                  {diceResult
-                    ? DICE_FACES[diceResult - 1]
-                    : DICE_FACES[DICE_FACES.length - 1]}
+                  {diceResult ? DICE_FACES[diceResult - 1] : DICE_FACES[5]}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -81,80 +82,71 @@ export default function RandomizerModal({ visible, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  card: {
-    backgroundColor: "#1a1a1a",
-    borderRadius: 16,
-    padding: Spacing.xl,
-    width: "80%",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: Colors.primary + "44",
-  },
-  row: {
-    flexDirection: "row",
-    gap: Spacing.lg,
-    width: "100%",
-    justifyContent: "center",
-  },
-  section: {
-    flex: 1,
-    alignItems: "center",
-    gap: Spacing.sm,
-  },
-  sectionLabel: {
-    color: Colors.muted,
-    fontSize: FontSize.sm,
-    letterSpacing: 3,
-  },
-  display: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: Colors.background,
-    borderWidth: 2,
-    borderColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  diceDisplay: {
-    borderRadius: 16,
-  },
-  displayText: { fontSize: 44 },
-  result: {
-    color: Colors.primary,
-    fontSize: FontSize.lg,
-    fontWeight: "700",
-  },
-  btn: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.sm,
-    borderRadius: 8,
-    marginTop: Spacing.xs,
-  },
-  btnText: {
-    color: Colors.background,
-    fontWeight: "700",
-    fontSize: FontSize.md,
-    letterSpacing: 1,
-  },
-  divider: {
-    width: 1,
-    backgroundColor: Colors.divider,
-    alignSelf: "stretch",
-  },
-  closeBtn: { marginTop: Spacing.lg },
-  closeBtnText: {
-    color: Colors.muted,
-    fontSize: FontSize.sm,
-    letterSpacing: 2,
-    padding: Spacing.md
-  },
-});
+const makeStyles = (
+  Colors: ColorPalette,
+  Spacing: typeof import("../constants/theme").Spacing,
+  FontSize: typeof import("../constants/theme").FontSize,
+) =>
+  StyleSheet.create({
+    overlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.6)",
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    card: {
+      backgroundColor: Colors.surface,
+      borderRadius: 16,
+      padding: Spacing.xl,
+      width: "80%",
+      alignItems: "center",
+      borderWidth: 1,
+      borderColor: Colors.primary + "44",
+    },
+    row: {
+      flexDirection: "row",
+      gap: Spacing.lg,
+      width: "100%",
+      justifyContent: "center",
+    },
+    section: {
+      flex: 1,
+      alignItems: "center",
+      gap: Spacing.sm,
+    },
+    sectionLabel: {
+      color: Colors.muted,
+      fontSize: FontSize.sm,
+      letterSpacing: 3,
+    },
+    display: {
+      width: 90,
+      height: 90,
+      borderRadius: 45,
+      backgroundColor: Colors.background,
+      borderWidth: 2,
+      borderColor: Colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    diceDisplay: {
+      borderRadius: 16,
+    },
+    result: {
+      color: Colors.primary,
+      fontSize: FontSize.lg,
+      fontWeight: "700",
+    },
+    divider: {
+      width: 1,
+      backgroundColor: Colors.divider,
+      alignSelf: "stretch",
+    },
+    closeBtn: { marginTop: Spacing.lg },
+    closeBtnText: {
+      color: Colors.muted,
+      fontSize: FontSize.sm,
+      letterSpacing: 2,
+      padding: Spacing.md,
+    },
+  });

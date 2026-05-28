@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Modal,
   View,
@@ -9,7 +9,8 @@ import {
 } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 
-import { Colors, FontSize, Spacing } from "../constants/theme";
+import type { ColorPalette } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
 
 type Props = {
   visible: boolean;
@@ -31,6 +32,8 @@ export default function EnergyInputModal({
   onClose,
 }: Props) {
   const [input, setInput] = useState<string>("0");
+  const { Colors, Spacing, FontSize } = useTheme();
+  const styles = useMemo(() => makeStyles(Colors, Spacing, FontSize), [Colors]);
 
   const inputValue = parseInt(input, 10) || 0;
   const previewAdd = Math.min(currentEnergy + inputValue, maxEnergy);
@@ -272,176 +275,177 @@ export default function EnergyInputModal({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    alignItems: "center",
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xl,
-    justifyContent: "space-between",
-  },
+const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: Colors.background,
+      alignItems: "center",
+      padding: Spacing.lg,
+      paddingBottom: Spacing.xl,
+      justifyContent: "space-between",
+    },
 
-  centerBlock: {
-    flex: 1,
-    width: "100%",
-    justifyContent: "center",
-    gap: Spacing.md,
-  },
+    centerBlock: {
+      flex: 1,
+      width: "100%",
+      justifyContent: "center",
+      gap: Spacing.md,
+    },
 
-  // Header
-  header: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: Spacing.sm,
-    marginBottom: Spacing.xs,
-  },
-  headerTitle: {
-    color: Colors.muted,
-    fontSize: FontSize.sm,
-    letterSpacing: 4,
-    fontWeight: "600",
-    flex: 1,
-    textAlign: "center",
-  },
-  closeBtn: {
-    position: "absolute",
-    right: 0,
-    padding: Spacing.xs,
-  },
+    // Header
+    header: {
+      width: "100%",
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingTop: Spacing.sm,
+      marginBottom: Spacing.xs,
+    },
+    headerTitle: {
+      color: Colors.muted,
+      fontSize: FontSize.sm,
+      letterSpacing: 4,
+      fontWeight: "600",
+      flex: 1,
+      textAlign: "center",
+    },
+    closeBtn: {
+      position: "absolute",
+      right: 0,
+      padding: Spacing.xs,
+    },
 
-  // Preview
-  previewRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    width: "100%",
-    paddingVertical: Spacing.sm,
-  },
-  previewBox: {
-    flex: 1,
-    alignItems: "center",
-    gap: 4,
-  },
-  previewLabel: {
-    color: Colors.muted,
-    fontSize: FontSize.sm,
-    letterSpacing: 2,
-  },
-  previewVal: {
-    fontSize: FontSize.xl,
-    fontWeight: "700",
-  },
-  previewGain: { color: Colors.gainEnergy },
-  previewLoss: { color: Colors.lossEnergy },
-  previewDisabled: { color: Colors.muted },
-  currentBox: {
-    flex: 1.4,
-    alignItems: "center",
-    gap: 2,
-  },
-  currentLabel: {
-    color: Colors.muted,
-    fontSize: FontSize.sm,
-    letterSpacing: 3,
-  },
-  currentVal: {
-    color: Colors.text,
-    fontSize: 48,
-    fontWeight: "700",
-    lineHeight: 52,
-  },
-  inputDisplay: {
-    color: Colors.primary,
-    fontSize: FontSize.md,
-    fontWeight: "600",
-    letterSpacing: 1,
-  },
+    // Preview
+    previewRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      width: "100%",
+      paddingVertical: Spacing.sm,
+    },
+    previewBox: {
+      flex: 1,
+      alignItems: "center",
+      gap: 4,
+    },
+    previewLabel: {
+      color: Colors.muted,
+      fontSize: FontSize.sm,
+      letterSpacing: 2,
+    },
+    previewVal: {
+      fontSize: FontSize.xl,
+      fontWeight: "700",
+    },
+    previewGain: { color: Colors.gainEnergy },
+    previewLoss: { color: Colors.lossEnergy },
+    previewDisabled: { color: Colors.muted },
+    currentBox: {
+      flex: 1.4,
+      alignItems: "center",
+      gap: 2,
+    },
+    currentLabel: {
+      color: Colors.muted,
+      fontSize: FontSize.sm,
+      letterSpacing: 3,
+    },
+    currentVal: {
+      color: Colors.text,
+      fontSize: 48,
+      fontWeight: "700",
+      lineHeight: 52,
+    },
+    inputDisplay: {
+      color: Colors.primary,
+      fontSize: FontSize.md,
+      fontWeight: "600",
+      letterSpacing: 1,
+    },
 
-  // Numpad
-  numpad: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    width: "100%",
-    gap: Spacing.sm,
-    justifyContent: "center",
-  },
-  key: {
-    width: "30%",
-    height: 52, // explicit height instead of aspectRatio
-    backgroundColor: Colors.surface,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: Colors.border + "33",
-  },
-  keyText: {
-    color: Colors.text,
-    fontSize: FontSize.lg,
-    fontWeight: "500",
-    textAlign: "center",
-    textAlignVertical: "center", // Android fix
-    includeFontPadding: false, // Android fix — removes hidden font padding that shifts text up
-    lineHeight: 52, // match the key height so text sits true-center
-  },
-  keyTextUtil: {
-    color: Colors.muted,
-    fontSize: FontSize.md,
-    includeFontPadding: false,
-    lineHeight: 52,
-  },
-  // Actions
-  actions: {
-    flexDirection: "row",
-    gap: Spacing.md,
-    width: "100%",
-  },
-  actionBtn: {
-    flex: 1,
-    paddingVertical: Spacing.md,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  addBtn: { backgroundColor: Colors.primary },
-  subtractBtn: {
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: Colors.lossEnergy,
-  },
-  actionBtnDisabled: { opacity: 0.35 },
-  actionBtnText: {
-    color: Colors.text,
-    fontWeight: "700",
-    fontSize: FontSize.md,
-    letterSpacing: 1.5,
-  },
-  landscapeBlock: {
-    flex: 1,
-    flexDirection: "row",
-    width: "100%",
-    gap: Spacing.lg,
-    alignItems: "center",
-  },
-  landscapePreview: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: Spacing.md,
-    flexDirection: "row",
-  },
-  landscapeCalculator: {
-    flex: 1.2,
-    justifyContent: "center",
-    gap: Spacing.sm,
-  },
-  keyLandscape: {
-    height: 40, // slimmer keys in landscape
-  },
-  keyTextLandscape: {
-    lineHeight: 40,
-    includeFontPadding: false,
-  },
-});
+    // Numpad
+    numpad: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      width: "100%",
+      gap: Spacing.sm,
+      justifyContent: "center",
+    },
+    key: {
+      width: "30%",
+      height: 52, // explicit height instead of aspectRatio
+      backgroundColor: Colors.surface,
+      borderRadius: 10,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: Colors.border + "33",
+    },
+    keyText: {
+      color: Colors.text,
+      fontSize: FontSize.lg,
+      fontWeight: "500",
+      textAlign: "center",
+      textAlignVertical: "center", // Android fix
+      includeFontPadding: false, // Android fix — removes hidden font padding that shifts text up
+      lineHeight: 52, // match the key height so text sits true-center
+    },
+    keyTextUtil: {
+      color: Colors.muted,
+      fontSize: FontSize.md,
+      includeFontPadding: false,
+      lineHeight: 52,
+    },
+    // Actions
+    actions: {
+      flexDirection: "row",
+      gap: Spacing.md,
+      width: "100%",
+    },
+    actionBtn: {
+      flex: 1,
+      paddingVertical: Spacing.md,
+      borderRadius: 10,
+      alignItems: "center",
+    },
+    addBtn: { backgroundColor: Colors.primary },
+    subtractBtn: {
+      backgroundColor: "transparent",
+      borderWidth: 1,
+      borderColor: Colors.lossEnergy,
+    },
+    actionBtnDisabled: { opacity: 0.35 },
+    actionBtnText: {
+      color: Colors.text,
+      fontWeight: "700",
+      fontSize: FontSize.md,
+      letterSpacing: 1.5,
+    },
+    landscapeBlock: {
+      flex: 1,
+      flexDirection: "row",
+      width: "100%",
+      gap: Spacing.lg,
+      alignItems: "center",
+    },
+    landscapePreview: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: Spacing.md,
+      flexDirection: "row",
+    },
+    landscapeCalculator: {
+      flex: 1.2,
+      justifyContent: "center",
+      gap: Spacing.sm,
+    },
+    keyLandscape: {
+      height: 40, // slimmer keys in landscape
+    },
+    keyTextLandscape: {
+      lineHeight: 40,
+      includeFontPadding: false,
+    },
+  });

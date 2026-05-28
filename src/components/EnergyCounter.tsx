@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -8,7 +8,8 @@ import {
   useWindowDimensions,
 } from "react-native";
 import EnergyInputModal from "./EnergyInputModal";
-import { Colors, FontSize, Spacing } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
+import type { ColorPalette } from "../constants/theme";
 import type { EnergyOption, Player } from "../types/game";
 
 type Props = {
@@ -28,9 +29,13 @@ export default function EnergyCounter({
   onEnergyBlast,
   onNextTurn,
 }: Props) {
+  const { Colors, Spacing, FontSize } = useTheme();
+  const styles = useMemo(() => makeStyles(Colors, Spacing, FontSize), [Colors]);
+
   const [inputModalVisible, setInputModalVisible] = useState<boolean>(false);
   const gainAnim = useRef(new Animated.Value(0)).current;
   const lossAnim = useRef(new Animated.Value(0)).current;
+
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
 
@@ -214,100 +219,101 @@ export default function EnergyCounter({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    flexDirection: "row",
-  },
-  half: {
-    flex: 1,
-    height: "100%",
-    justifyContent: "center",
-  },
-  halfLeft: {
-    alignItems: "flex-start",
-    paddingLeft: Spacing.xl,
-  },
-  halfRight: {
-    alignItems: "flex-end",
-    paddingRight: Spacing.xl,
-  },
-  halfHint: {
-    color: Colors.muted,
-    fontSize: 48,
-    fontWeight: "200",
-    opacity: 0.3,
-  },
-  centerBlock: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  centerInteractive: {
-    alignItems: "center",
-    gap: Spacing.sm,
-  },
-  centerInteractiveLandscape: {
-    gap: Spacing.xs,
-  },
-  label: {
-    color: Colors.muted,
-    fontSize: FontSize.lg,
-    letterSpacing: 6,
-    fontWeight: "600",
-  },
-  count: {
-    color: Colors.text,
-    fontWeight: "700",
-  },
-  zero: {
-    color: Colors.muted,
-  },
-  energyTapTarget: {
-    alignItems: "center",
-    gap: Spacing.xs,
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.xs,
-  },
-  nextTurnBtn: {
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.xl,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.primary,
-  },
-  nextTurnText: {
-    color: Colors.primary,
-    fontSize: FontSize.sm,
-    letterSpacing: 2,
-    fontWeight: "600",
-  },
-  blastContainer: {
-    position: "absolute",
-    bottom: Spacing.xl * 2,
-    left: 0,
-    right: 0,
-    alignItems: "center",
-  },
-  blastBtn: {
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.xl,
-    borderRadius: 10,
-    backgroundColor: Colors.primary,
-  },
-  blastBtnLandscape: {
-    paddingVertical: Spacing.sm, // slimmer in landscape
-  },
-  blastBtnDisabled: {
-    backgroundColor: Colors.surface,
-  },
-  blastText: {
-    color: Colors.background,
-    fontSize: FontSize.md,
-    fontWeight: "700",
-    letterSpacing: 1.5,
-  },
-  blastTextDisabled: {
-    color: Colors.muted,
-  },
-});
+const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      flexDirection: "row",
+    },
+    half: {
+      flex: 1,
+      height: "100%",
+      justifyContent: "center",
+    },
+    halfLeft: {
+      alignItems: "flex-start",
+      paddingLeft: Spacing.xl,
+    },
+    halfRight: {
+      alignItems: "flex-end",
+      paddingRight: Spacing.xl,
+    },
+    halfHint: {
+      color: Colors.muted,
+      fontSize: 48,
+      fontWeight: "200",
+      opacity: 0.3,
+    },
+    centerBlock: {
+      ...StyleSheet.absoluteFillObject,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    centerInteractive: {
+      alignItems: "center",
+      gap: Spacing.sm,
+    },
+    centerInteractiveLandscape: {
+      gap: Spacing.xs,
+    },
+    label: {
+      color: Colors.muted,
+      fontSize: FontSize.lg,
+      letterSpacing: 6,
+      fontWeight: "600",
+    },
+    count: {
+      color: Colors.text,
+      fontWeight: "700",
+    },
+    zero: {
+      color: Colors.muted,
+    },
+    energyTapTarget: {
+      alignItems: "center",
+      gap: Spacing.xs,
+      paddingHorizontal: Spacing.xl,
+      paddingVertical: Spacing.xs,
+    },
+    nextTurnBtn: {
+      paddingVertical: Spacing.sm,
+      paddingHorizontal: Spacing.xl,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: Colors.primary,
+    },
+    nextTurnText: {
+      color: Colors.primary,
+      fontSize: FontSize.sm,
+      letterSpacing: 2,
+      fontWeight: "600",
+    },
+    blastContainer: {
+      position: "absolute",
+      bottom: Spacing.xl * 2,
+      left: 0,
+      right: 0,
+      alignItems: "center",
+    },
+    blastBtn: {
+      paddingVertical: Spacing.md,
+      paddingHorizontal: Spacing.xl,
+      borderRadius: 10,
+      backgroundColor: Colors.primary,
+    },
+    blastBtnLandscape: {
+      paddingVertical: Spacing.sm, // slimmer in landscape
+    },
+    blastBtnDisabled: {
+      backgroundColor: Colors.surface,
+    },
+    blastText: {
+      color: Colors.background,
+      fontSize: FontSize.md,
+      fontWeight: "700",
+      letterSpacing: 1.5,
+    },
+    blastTextDisabled: {
+      color: Colors.muted,
+    },
+  });

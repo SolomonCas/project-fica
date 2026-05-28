@@ -2,6 +2,7 @@ import { StyleSheet, View, Pressable, Text } from "react-native";
 import { lockAsync, OrientationLock } from "expo-screen-orientation";
 import { useState } from "react";
 import { useRouter } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import EnergyCounter from "../components/EnergyCounter";
 import {
@@ -16,16 +17,19 @@ import {
 import OrientationModal from "../components/OrientationModal";
 import RandomizerModal from "../components/RandomizerModal";
 import type { Orientation } from "../types/screen";
-import { Colors, Spacing, FontSize } from "../constants/theme";
+import type { ColorPalette } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
 import {
   type Player,
   State,
   type EnergyOption,
   type Turn,
 } from "../types/game";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function EnergyTrackerScreen() {
+  const { Colors, Spacing, FontSize } = useTheme();
+  const styles = makeStyles(Colors, Spacing, FontSize);
+
   const energyOption: EnergyOption = {
     init_energy: INITIAL_ENERGY,
     inc_energy: INITIAL_INCREMENT,
@@ -47,17 +51,6 @@ export default function EnergyTrackerScreen() {
   const [menuVisible, setMenuVisible] = useState<boolean>(false);
   const [randomizerVisible, setRandomizerVisible] = useState<boolean>(false);
   const [currTurn, setCurrTurn] = useState<number>(1);
-
-  // const generatePlayers = () => {
-  //   for (let i = 0; i < numPlayers; i++) {
-  //     players.push({
-  //       player_id: `${Date.now()}-Player-${i + 1}`,
-  //       energy: initEnergy,
-  //       turn_log: [],
-  //     });
-  //   }
-  //   setCurrPlayer(players[0]);
-  // };
 
   const updatePlayer = (
     id: string,
@@ -252,65 +245,66 @@ export default function EnergyTrackerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  fab: {
-    position: "absolute",
-    bottom: 80,
-    right: Spacing.lg,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 6,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
-  },
-  fabText: {
-    fontSize: 22,
-    color: Colors.background,
-    lineHeight: 26,
-  },
-  dismissOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 1,
-  },
-  menu: {
-    position: "absolute",
-    bottom: 132,
-    right: Spacing.lg,
-    backgroundColor: Colors.surface ?? "#1e1e1e",
-    borderRadius: 10,
-    elevation: 8,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    zIndex: 2,
-    minWidth: 160,
-    overflow: "hidden",
-  },
-  menuItem: {
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.md,
-  },
-  menuItemText: {
-    color: Colors.text ?? "#fff",
-    fontSize: FontSize.sm,
-    letterSpacing: 1,
-  },
-  menuItemBack: {
-    color: Colors.muted,
-  },
-  menuDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.muted,
-    opacity: 0.3,
-  },
-});
+const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+    },
+    fab: {
+      position: "absolute",
+      bottom: 80,
+      right: Spacing.lg,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: Colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+      elevation: 6,
+      shadowColor: Colors.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.4,
+      shadowRadius: 8,
+    },
+    fabText: {
+      fontSize: 22,
+      color: Colors.background,
+      lineHeight: 26,
+    },
+    dismissOverlay: {
+      ...StyleSheet.absoluteFillObject,
+      zIndex: 1,
+    },
+    menu: {
+      position: "absolute",
+      bottom: 132,
+      right: Spacing.lg,
+      backgroundColor: Colors.surface ?? "#1e1e1e",
+      borderRadius: 10,
+      elevation: 8,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      zIndex: 2,
+      minWidth: 160,
+      overflow: "hidden",
+    },
+    menuItem: {
+      paddingVertical: Spacing.md,
+      paddingHorizontal: Spacing.md,
+    },
+    menuItemText: {
+      color: Colors.text ?? "#fff",
+      fontSize: FontSize.sm,
+      letterSpacing: 1,
+    },
+    menuItemBack: {
+      color: Colors.muted,
+    },
+    menuDivider: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: Colors.muted,
+      opacity: 0.3,
+    },
+  });
