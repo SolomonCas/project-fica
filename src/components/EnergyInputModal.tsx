@@ -6,8 +6,10 @@ import {
   TouchableOpacity,
   StyleSheet,
   useWindowDimensions,
+  Platform,
 } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { ColorPalette } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";
@@ -82,11 +84,13 @@ export default function EnergyInputModal({
   return (
     <Modal
       transparent={false}
+      statusBarTranslucent={true}
+      presentationStyle="fullScreen"
       animationType="slide"
       visible={visible}
       onRequestClose={handleClose}
     >
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.headerTitle}>ADJUST ENERGY</Text>
@@ -270,7 +274,7 @@ export default function EnergyInputModal({
             </View>
           </View>
         )}
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }
@@ -282,7 +286,6 @@ const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
       backgroundColor: Colors.background,
       alignItems: "center",
       padding: Spacing.lg,
-      paddingBottom: Spacing.xl,
       justifyContent: "space-between",
     },
 

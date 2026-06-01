@@ -219,7 +219,11 @@ export default function EnergyCounter({
   );
 }
 
-const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
+const makeStyles = (
+  Colors: ColorPalette,
+  Spacing: typeof import("../constants/theme").Spacing,
+  FontSize: typeof import("../constants/theme").FontSize,
+) =>
   StyleSheet.create({
     container: {
       flex: 1,

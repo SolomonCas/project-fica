@@ -9,13 +9,21 @@ import {
 } from "react-native";
 import { useTheme } from "../hooks/useTheme";
 import type { ColorPalette } from "../constants/theme";
+import { FontAwesome5 } from "@expo/vector-icons";
 
 type Props = {
   visible: boolean;
   onClose: () => void;
 };
 
-const DICE_FACES = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+const DICE_FACES = [
+  "dice-one",
+  "dice-two",
+  "dice-three",
+  "dice-four",
+  "dice-five",
+  "dice-six",
+];
 
 export default function RandomizerModal({ visible, onClose }: Props) {
   const { Colors, Spacing, FontSize } = useTheme();
@@ -63,7 +71,15 @@ export default function RandomizerModal({ visible, onClose }: Props) {
                 activeOpacity={0.75}
               >
                 <Text style={styles.result}>
-                  {diceResult ? DICE_FACES[diceResult - 1] : DICE_FACES[5]}
+                  {diceResult ? (
+                    <FontAwesome5
+                      name={DICE_FACES[diceResult - 1]}
+                      color={Colors.primary}
+                      size={FontSize.lg}
+                    />
+                  ) : (
+                    "?"
+                  )}
                 </Text>
               </TouchableOpacity>
             </View>

@@ -2,7 +2,8 @@ import { StyleSheet, View, Pressable, Text } from "react-native";
 import { lockAsync, OrientationLock } from "expo-screen-orientation";
 import { useState } from "react";
 import { useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { SystemBars } from "react-native-edge-to-edge";
 
 import EnergyCounter from "../components/EnergyCounter";
 import {
@@ -161,7 +162,8 @@ export default function EnergyTrackerScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <SystemBars hidden={{ statusBar: true, navigationBar: true }} />
       <OrientationModal
         visible={orientationModalVisible}
         onSelect={handleSelectModal}
@@ -192,8 +194,10 @@ export default function EnergyTrackerScreen() {
             style={styles.fab}
             onPress={() => {
               setMenuVisible((prev) => !prev);
-            }}
-          />
+            }}>
+              <Ionicons name="menu-sharp" size={FontSize.lg} color={Colors.primaryDark} />
+            </Pressable>
+
 
           {menuVisible && (
             <>
@@ -208,7 +212,7 @@ export default function EnergyTrackerScreen() {
                     setOrientationModalVisible(true);
                   }}
                 >
-                  <Text style={styles.menuItemText}>Change Orientation</Text>
+                  <Text style={styles.menuItemText}><Ionicons name="phone-portrait-sharp" color={Colors.primary} /> Change Orientation</Text>
                 </Pressable>
 
                 <View style={styles.menuDivider} />
@@ -219,7 +223,9 @@ export default function EnergyTrackerScreen() {
                     setRandomizerVisible(true);
                   }}
                 >
-                  <Text style={styles.menuItemText}>🎲 Coin/Dice</Text>
+                  <Text style={styles.menuItemText}>
+                    <Ionicons name="dice" color={Colors.primary} /> Coin/Dice
+                  </Text>
                 </Pressable>
 
                 <View style={styles.menuDivider} />
@@ -232,7 +238,7 @@ export default function EnergyTrackerScreen() {
                   }}
                 >
                   <Text style={[styles.menuItemText, styles.menuItemBack]}>
-                    ← Back
+                    <Ionicons name="arrow-back-sharp" color={Colors.primary} /> Back
                   </Text>
                 </Pressable>
               </View>
@@ -241,11 +247,15 @@ export default function EnergyTrackerScreen() {
           )}
         </>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
-const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
+const makeStyles = (
+  Colors: ColorPalette,
+  Spacing: typeof import("../constants/theme").Spacing,
+  FontSize: typeof import("../constants/theme").FontSize,
+) =>
   StyleSheet.create({
     container: {
       flex: 1,
