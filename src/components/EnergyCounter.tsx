@@ -5,7 +5,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   Animated,
-  useWindowDimensions,
+  type ViewStyle,
+  type LayoutChangeEvent,
 } from "react-native";
 import EnergyInputModal from "./EnergyInputModal";
 import { useTheme } from "../hooks/useTheme";
@@ -15,6 +16,8 @@ import type { EnergyOption, Player } from "../types/game";
 type Props = {
   player: Player;
   energyOption: EnergyOption;
+  rotation?: number;
+  style?: ViewStyle;
   onIncrement: (player: Player, input_inc?: number) => void;
   onDecrement: (player: Player, input_dec?: number) => void;
   onEnergyBlast: (player: Player) => void;
@@ -24,6 +27,8 @@ type Props = {
 export default function EnergyCounter({
   player,
   energyOption,
+  rotation = 0,
+  style,
   onIncrement,
   onDecrement,
   onEnergyBlast,
@@ -36,8 +41,23 @@ export default function EnergyCounter({
   const gainAnim = useRef(new Animated.Value(0)).current;
   const lossAnim = useRef(new Animated.Value(0)).current;
 
-  const { width, height } = useWindowDimensions();
-  const isLandscape = width > height;
+  const [compSize, setCompSize] = useState({ width: 0, height: 0 });
+
+  const handleLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setCompSize({ width, height });
+  };
+
+  const minDim =
+    compSize.width > 0 ? Math.min(compSize.width, compSize.height) : 200;
+
+  const countFontSize = Math.max(32, Math.min(96, minDim * 0.35));
+  const countLineHeight = countFontSize * 1.1;
+  const labelFontSize = Math.max(10, Math.min(FontSize.lg, minDim * 0.07));
+  const btnFontSize = Math.max(9, Math.min(FontSize.sm, minDim * 0.065));
+  const btnPaddingV = Math.max(4, Math.min(Spacing.sm, minDim * 0.04));
+  const btnPaddingH = Math.max(10, Math.min(Spacing.xl, minDim * 0.12));
+  const centerGap = Math.max(4, Math.min(10, minDim * 0.04));
 
   const canBlast = player.energy >= energyOption.blast_energy;
   const canIncrement =
@@ -49,7 +69,6 @@ export default function EnergyCounter({
     lossAnim.stopAnimation();
     gainAnim.setValue(0);
     lossAnim.setValue(0);
-
     anim.setValue(1);
     Animated.timing(anim, {
       toValue: 0,
@@ -91,16 +110,22 @@ export default function EnergyCounter({
     onEnergyBlast(player);
   };
 
-  const countFontSize = isLandscape ? 52 : 96;
-  const countLineHeight = isLandscape ? 56 : 104;
+  // Applied directly to each child element — root View is never rotated.
+  const rotateStyle =
+    rotation !== 0
+      ? { transform: [{ rotate: `${rotation}deg` as `${number}deg` }] }
+      : undefined;
 
   return (
-    <View style={styles.container}>
-      {/* Flash layers */}
+    // Root: plain layout shell. flexDirection "row" so the two halves sit
+    // side by side. Never receives a transform — layout stays clean.
+    <View style={[styles.container, style]} onLayout={handleLayout}>
+      {/* Flash layers: absoluteFill so they cover the tile; rotated in place */}
       <Animated.View
         style={[
           StyleSheet.absoluteFill,
           { backgroundColor: Colors.gainEnergy, opacity: gainAnim },
+          rotateStyle,
         ]}
         pointerEvents="none"
       />
@@ -108,13 +133,14 @@ export default function EnergyCounter({
         style={[
           StyleSheet.absoluteFill,
           { backgroundColor: Colors.lossEnergy, opacity: lossAnim },
+          rotateStyle,
         ]}
         pointerEvents="none"
       />
 
       {/* Left half — decrement */}
       <TouchableOpacity
-        style={[styles.half, styles.halfLeft]}
+        style={[styles.half, styles.halfLeft, rotateStyle]}
         onPress={handleDecrement}
         activeOpacity={0.85}
       >
@@ -123,20 +149,17 @@ export default function EnergyCounter({
 
       {/* Right half — increment */}
       <TouchableOpacity
-        style={[styles.half, styles.halfRight]}
+        style={[styles.half, styles.halfRight, rotateStyle]}
         onPress={handleIncrement}
         activeOpacity={0.85}
       >
         <Text style={styles.halfHint}>+</Text>
       </TouchableOpacity>
 
-      {/* Center content */}
-      <View style={styles.centerBlock} pointerEvents="box-none">
+      {/* Center block: absoluteFill overlay, rotated in place */}
+      <View style={[styles.centerBlock, rotateStyle]} pointerEvents="box-none">
         <View
-          style={[
-            styles.centerInteractive,
-            isLandscape && styles.centerInteractiveLandscape,
-          ]}
+          style={[styles.centerInteractive, { gap: centerGap }]}
           pointerEvents="box-none"
         >
           <TouchableOpacity
@@ -144,7 +167,12 @@ export default function EnergyCounter({
             activeOpacity={0.7}
             style={styles.energyTapTarget}
           >
-            <Text style={styles.label}>ENERGY</Text>
+            <Text
+              style={[styles.label, { fontSize: labelFontSize }]}
+              numberOfLines={1}
+            >
+              ENERGY
+            </Text>
             <Text
               style={[
                 styles.count,
@@ -157,60 +185,50 @@ export default function EnergyCounter({
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.nextTurnBtn}
+            style={[
+              styles.nextTurnBtn,
+              { paddingVertical: btnPaddingV, paddingHorizontal: btnPaddingH },
+            ]}
             onPress={handleNextTurn}
             activeOpacity={0.7}
           >
-            <Text style={styles.nextTurnText}>NEXT TURN</Text>
+            <Text
+              style={[styles.nextTurnText, { fontSize: btnFontSize }]}
+              numberOfLines={1}
+            >
+              NEXT TURN
+            </Text>
           </TouchableOpacity>
 
-          {/* Blast inline in landscape so it doesn't overlap */}
-          {isLandscape && (
-            <TouchableOpacity
-              style={[
-                styles.blastBtn,
-                !canBlast && styles.blastBtnDisabled,
-                styles.blastBtnLandscape,
-              ]}
-              onPress={handleEnergyBlast}
-              activeOpacity={canBlast ? 0.7 : 1}
-              disabled={!canBlast}
-            >
-              <Text
-                style={[
-                  styles.blastText,
-                  !canBlast && styles.blastTextDisabled,
-                ]}
-              >
-                ⚡ ENERGY BLAST
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-
-      {/* Blast absolute — portrait only */}
-      {!isLandscape && (
-        <View style={styles.blastContainer} pointerEvents="box-none">
           <TouchableOpacity
-            style={[styles.blastBtn, !canBlast && styles.blastBtnDisabled]}
+            style={[
+              styles.blastBtn,
+              !canBlast && styles.blastBtnDisabled,
+              { paddingVertical: btnPaddingV, paddingHorizontal: btnPaddingH },
+            ]}
             onPress={handleEnergyBlast}
             activeOpacity={canBlast ? 0.7 : 1}
             disabled={!canBlast}
           >
             <Text
-              style={[styles.blastText, !canBlast && styles.blastTextDisabled]}
+              style={[
+                styles.blastText,
+                !canBlast && styles.blastTextDisabled,
+                { fontSize: btnFontSize },
+              ]}
+              numberOfLines={1}
             >
               ⚡ ENERGY BLAST
             </Text>
           </TouchableOpacity>
         </View>
-      )}
+      </View>
 
       <EnergyInputModal
         visible={inputModalVisible}
         currentEnergy={player.energy}
         maxEnergy={energyOption.max_energy}
+        rotation={rotation}
         onAdd={handleModalAdd}
         onSubtract={handleModalSubtract}
         onClose={() => setInputModalVisible(false)}
@@ -225,13 +243,15 @@ const makeStyles = (
   FontSize: typeof import("../constants/theme").FontSize,
 ) =>
   StyleSheet.create({
+    // Root layout shell — never rotated
     container: {
-      flex: 1,
       flexDirection: "row",
+      overflow: "hidden",
+      borderWidth: 1,
+      borderColor: Colors.primaryDark,
     },
     half: {
       flex: 1,
-      height: "100%",
       justifyContent: "center",
     },
     halfLeft: {
@@ -255,14 +275,9 @@ const makeStyles = (
     },
     centerInteractive: {
       alignItems: "center",
-      gap: Spacing.sm,
-    },
-    centerInteractiveLandscape: {
-      gap: Spacing.xs,
     },
     label: {
       color: Colors.muted,
-      fontSize: FontSize.lg,
       letterSpacing: 6,
       fontWeight: "600",
     },
@@ -276,44 +291,26 @@ const makeStyles = (
     energyTapTarget: {
       alignItems: "center",
       gap: Spacing.xs,
-      paddingHorizontal: Spacing.xl,
-      paddingVertical: Spacing.xs,
     },
     nextTurnBtn: {
-      paddingVertical: Spacing.sm,
-      paddingHorizontal: Spacing.xl,
       borderRadius: 8,
       borderWidth: 1,
       borderColor: Colors.primary,
     },
     nextTurnText: {
       color: Colors.primary,
-      fontSize: FontSize.sm,
       letterSpacing: 2,
       fontWeight: "600",
     },
-    blastContainer: {
-      position: "absolute",
-      bottom: Spacing.xl * 2,
-      left: 0,
-      right: 0,
-      alignItems: "center",
-    },
     blastBtn: {
-      paddingVertical: Spacing.md,
-      paddingHorizontal: Spacing.xl,
       borderRadius: 10,
       backgroundColor: Colors.primary,
-    },
-    blastBtnLandscape: {
-      paddingVertical: Spacing.sm, // slimmer in landscape
     },
     blastBtnDisabled: {
       backgroundColor: Colors.surface,
     },
     blastText: {
       color: Colors.background,
-      fontSize: FontSize.md,
       fontWeight: "700",
       letterSpacing: 1.5,
     },

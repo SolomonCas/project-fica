@@ -10,10 +10,12 @@ export type Turn = {
   state: State;
   value: number; // Added/subracted energy
   description?: string;
+  snapshot_energy: number; // prev energy of this action
 };
 
 export type Player = {
   player_id: string;
+  playerName: string;
   energy: number;
   turn_log: Turn[];
 };

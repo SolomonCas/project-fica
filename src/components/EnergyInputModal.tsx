@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   useWindowDimensions,
-  Platform,
 } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,6 +17,14 @@ type Props = {
   visible: boolean;
   currentEnergy: number;
   maxEnergy: number;
+  /**
+   * The rotation (in degrees) of the EnergyCounter tile that owns this modal.
+   * 0   = bottom player (normal)
+   * 90  = right-side player
+   * 180 = top player (upside-down)
+   * 270 = left-side player
+   */
+  rotation?: number;
   onAdd: (value: number) => void;
   onSubtract: (value: number) => void;
   onClose: () => void;
@@ -29,6 +36,7 @@ export default function EnergyInputModal({
   visible,
   currentEnergy,
   maxEnergy,
+  rotation = 0,
   onAdd,
   onSubtract,
   onClose,
@@ -36,6 +44,7 @@ export default function EnergyInputModal({
   const [input, setInput] = useState<string>("0");
   const { Colors, Spacing, FontSize } = useTheme();
   const styles = useMemo(() => makeStyles(Colors, Spacing, FontSize), [Colors]);
+  const { width: screenW, height: screenH } = useWindowDimensions();
 
   const inputValue = parseInt(input, 10) || 0;
   const previewAdd = Math.min(currentEnergy + inputValue, maxEnergy);
@@ -78,159 +87,80 @@ export default function EnergyInputModal({
     onClose();
   };
 
-  const { width, height } = useWindowDimensions();
-  const isLandscape = width > height;
-
-  return (
-    <Modal
-      transparent={false}
-      statusBarTranslucent={true}
-      presentationStyle="fullScreen"
-      animationType="slide"
-      visible={visible}
-      onRequestClose={handleClose}
+  
+  // For rotated modals (90 / 180 / 270) we swap width/height so the
+  // rotated content still fills the whole screen without clipping.
+  const is90or270 = rotation === 90 || rotation === 270;
+  const contentW = is90or270 ? screenH : screenW;
+  const contentH = is90or270 ? screenW : screenH;
+  const isLandscape = is90or270;
+  
+  const innerContent = (
+    <View
+      style={[
+        styles.inner,
+        {
+          width: contentW,
+          height: contentH,
+          transform:
+            rotation !== 0
+              ? [{ rotate: `${rotation}deg` as `${number}deg` }]
+              : undefined,
+        },
+      ]}
     >
-      <SafeAreaView style={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>ADJUST ENERGY</Text>
-          <TouchableOpacity
-            onPress={handleClose}
-            style={styles.closeBtn}
-            activeOpacity={0.7}
-          >
-            <MaterialCommunityIcons
-              name="close"
-              size={24}
-              color={Colors.muted}
-            />
-          </TouchableOpacity>
-        </View>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>ADJUST ENERGY</Text>
+        <TouchableOpacity
+          onPress={handleClose}
+          style={styles.closeBtn}
+          activeOpacity={0.7}
+        >
+          <MaterialCommunityIcons name="close" size={24} color={Colors.muted} />
+        </TouchableOpacity>
+      </View>
 
-        {isLandscape ? (
-          // Landscape: preview on left, numpad+actions on right
-          <View style={styles.landscapeBlock}>
-            <View style={styles.landscapePreview}>
-              <View style={styles.previewBox}>
-                <Text style={styles.previewLabel}>AFTER −</Text>
-                <Text
-                  style={[
-                    styles.previewVal,
-                    canSubtract ? styles.previewLoss : styles.previewDisabled,
-                  ]}
-                >
-                  {previewSub}
-                </Text>
-              </View>
-              <View style={styles.currentBox}>
-                <Text style={styles.currentLabel}>ENERGY</Text>
-                <Text style={styles.currentVal}>{currentEnergy}</Text>
-                <Text style={styles.inputDisplay}>
-                  {inputValue > 0 ? `± ${inputValue}` : "—"}
-                </Text>
-              </View>
-              <View style={styles.previewBox}>
-                <Text style={styles.previewLabel}>AFTER +</Text>
-                <Text
-                  style={[
-                    styles.previewVal,
-                    canAdd ? styles.previewGain : styles.previewDisabled,
-                  ]}
-                >
-                  {previewAdd}
-                </Text>
-              </View>
+      {isLandscape ? (
+        <View style={styles.landscapeBlock}>
+          <View style={styles.landscapePreview}>
+            <View style={styles.previewBox}>
+              <Text style={styles.previewLabel}>AFTER −</Text>
+              <Text
+                style={[
+                  styles.previewVal,
+                  canSubtract ? styles.previewLoss : styles.previewDisabled,
+                ]}
+              >
+                {previewSub}
+              </Text>
             </View>
-
-            <View style={styles.landscapeCalculator}>
-              <View style={styles.numpad}>
-                {NUMPAD.map((key) => (
-                  <TouchableOpacity
-                    key={key}
-                    style={[styles.key, styles.keyLandscape]}
-                    onPress={() => handleKey(key)}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.keyText,
-                        (key === "C" || key === "⌫") && styles.keyTextUtil,
-                        styles.keyTextLandscape,
-                      ]}
-                    >
-                      {key}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-              <View style={styles.actions}>
-                <TouchableOpacity
-                  style={[
-                    styles.actionBtn,
-                    styles.subtractBtn,
-                    !canSubtract && styles.actionBtnDisabled,
-                  ]}
-                  onPress={handleSubtract}
-                  disabled={!canSubtract}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.actionBtnText}>− SUBTRACT</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[
-                    styles.actionBtn,
-                    styles.addBtn,
-                    !canAdd && styles.actionBtnDisabled,
-                  ]}
-                  onPress={handleAdd}
-                  disabled={!canAdd}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.actionBtnText}>+ ADD</Text>
-                </TouchableOpacity>
-              </View>
+            <View style={styles.currentBox}>
+              <Text style={styles.currentLabel}>ENERGY</Text>
+              <Text style={styles.currentVal}>{currentEnergy}</Text>
+              <Text style={styles.inputDisplay}>
+                {inputValue > 0 ? `± ${inputValue}` : "—"}
+              </Text>
+            </View>
+            <View style={styles.previewBox}>
+              <Text style={styles.previewLabel}>AFTER +</Text>
+              <Text
+                style={[
+                  styles.previewVal,
+                  canAdd ? styles.previewGain : styles.previewDisabled,
+                ]}
+              >
+                {previewAdd}
+              </Text>
             </View>
           </View>
-        ) : (
-          // Portrait: stacked
-          <View style={styles.centerBlock}>
-            <View style={styles.previewRow}>
-              <View style={styles.previewBox}>
-                <Text style={styles.previewLabel}>AFTER −</Text>
-                <Text
-                  style={[
-                    styles.previewVal,
-                    canSubtract ? styles.previewLoss : styles.previewDisabled,
-                  ]}
-                >
-                  {previewSub}
-                </Text>
-              </View>
-              <View style={styles.currentBox}>
-                <Text style={styles.currentLabel}>ENERGY</Text>
-                <Text style={styles.currentVal}>{currentEnergy}</Text>
-                <Text style={styles.inputDisplay}>
-                  {inputValue > 0 ? `± ${inputValue}` : "—"}
-                </Text>
-              </View>
-              <View style={styles.previewBox}>
-                <Text style={styles.previewLabel}>AFTER +</Text>
-                <Text
-                  style={[
-                    styles.previewVal,
-                    canAdd ? styles.previewGain : styles.previewDisabled,
-                  ]}
-                >
-                  {previewAdd}
-                </Text>
-              </View>
-            </View>
 
+          <View style={styles.landscapeCalculator}>
             <View style={styles.numpad}>
               {NUMPAD.map((key) => (
                 <TouchableOpacity
                   key={key}
-                  style={[styles.key]}
+                  style={[styles.key, styles.keyLandscape]}
                   onPress={() => handleKey(key)}
                   activeOpacity={0.7}
                 >
@@ -238,6 +168,7 @@ export default function EnergyInputModal({
                     style={[
                       styles.keyText,
                       (key === "C" || key === "⌫") && styles.keyTextUtil,
+                      styles.keyTextLandscape,
                     ]}
                   >
                     {key}
@@ -245,7 +176,6 @@ export default function EnergyInputModal({
                 </TouchableOpacity>
               ))}
             </View>
-
             <View style={styles.actions}>
               <TouchableOpacity
                 style={[
@@ -273,20 +203,132 @@ export default function EnergyInputModal({
               </TouchableOpacity>
             </View>
           </View>
-        )}
-      </SafeAreaView>
+        </View>
+      ) : (
+        <View style={styles.centerBlock}>
+          <View style={styles.previewRow}>
+            <View style={styles.previewBox}>
+              <Text style={styles.previewLabel}>AFTER −</Text>
+              <Text
+                style={[
+                  styles.previewVal,
+                  canSubtract ? styles.previewLoss : styles.previewDisabled,
+                ]}
+              >
+                {previewSub}
+              </Text>
+            </View>
+            <View style={styles.currentBox}>
+              <Text style={styles.currentLabel}>ENERGY</Text>
+              <Text style={styles.currentVal}>{currentEnergy}</Text>
+              <Text style={styles.inputDisplay}>
+                {inputValue > 0 ? `± ${inputValue}` : "—"}
+              </Text>
+            </View>
+            <View style={styles.previewBox}>
+              <Text style={styles.previewLabel}>AFTER +</Text>
+              <Text
+                style={[
+                  styles.previewVal,
+                  canAdd ? styles.previewGain : styles.previewDisabled,
+                ]}
+              >
+                {previewAdd}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.numpad}>
+            {NUMPAD.map((key) => (
+              <TouchableOpacity
+                key={key}
+                style={styles.key}
+                onPress={() => handleKey(key)}
+                activeOpacity={0.7}
+              >
+                <Text
+                  style={[
+                    styles.keyText,
+                    (key === "C" || key === "⌫") && styles.keyTextUtil,
+                  ]}
+                >
+                  {key}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <View style={styles.actions}>
+            <TouchableOpacity
+              style={[
+                styles.actionBtn,
+                styles.subtractBtn,
+                !canSubtract && styles.actionBtnDisabled,
+              ]}
+              onPress={handleSubtract}
+              disabled={!canSubtract}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.actionBtnText}>− SUBTRACT</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.actionBtn,
+                styles.addBtn,
+                !canAdd && styles.actionBtnDisabled,
+              ]}
+              onPress={handleAdd}
+              disabled={!canAdd}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.actionBtnText}>+ ADD</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+
+  return (
+    <Modal
+      transparent={false}
+      statusBarTranslucent={true}
+      presentationStyle="fullScreen"
+      animationType="slide"
+      visible={visible}
+      onRequestClose={handleClose}
+    >
+      {/*
+        Outer SafeAreaView handles insets relative to the physical device.
+        The inner View is the one that gets rotated — with explicit width/height
+        so it never clips. For 90/270 the axes are swapped to fully fill the screen.
+      */}
+      <View
+        style={[styles.outerContainer, { width: screenW, height: screenH }]}
+      >
+        {innerContent}
+      </View>
     </Modal>
   );
 }
 
 const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
+    outerContainer: {
+      backgroundColor: Colors.background,
+      overflow: "hidden",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    // The rotatable content layer — given explicit dimensions
+    inner: {
       backgroundColor: Colors.background,
       alignItems: "center",
-      padding: Spacing.lg,
       justifyContent: "space-between",
+      padding: Spacing.lg,
+      // Safe area padding baked in since SafeAreaView can't be inside a rotated view reliably
+      paddingTop: Spacing.lg + 36, // approx status bar
+      paddingBottom: Spacing.lg + 16,
     },
 
     centerBlock: {
@@ -302,7 +344,6 @@ const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      paddingTop: Spacing.sm,
       marginBottom: Spacing.xs,
     },
     headerTitle: {
@@ -377,7 +418,7 @@ const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
     },
     key: {
       width: "30%",
-      height: 52, // explicit height instead of aspectRatio
+      height: 52,
       backgroundColor: Colors.surface,
       borderRadius: 10,
       alignItems: "center",
@@ -390,9 +431,9 @@ const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
       fontSize: FontSize.lg,
       fontWeight: "500",
       textAlign: "center",
-      textAlignVertical: "center", // Android fix
-      includeFontPadding: false, // Android fix — removes hidden font padding that shifts text up
-      lineHeight: 52, // match the key height so text sits true-center
+      textAlignVertical: "center",
+      includeFontPadding: false,
+      lineHeight: 52,
     },
     keyTextUtil: {
       color: Colors.muted,
@@ -400,6 +441,7 @@ const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
       includeFontPadding: false,
       lineHeight: 52,
     },
+
     // Actions
     actions: {
       flexDirection: "row",
@@ -425,6 +467,8 @@ const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
       fontSize: FontSize.md,
       letterSpacing: 1.5,
     },
+
+    // Landscape
     landscapeBlock: {
       flex: 1,
       flexDirection: "row",
@@ -445,7 +489,7 @@ const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
       gap: Spacing.sm,
     },
     keyLandscape: {
-      height: 40, // slimmer keys in landscape
+      height: 40,
     },
     keyTextLandscape: {
       lineHeight: 40,
