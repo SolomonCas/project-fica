@@ -50,6 +50,8 @@ export default function EnergyTrackerScreen() {
   const [toolsVisible, setToolsVisible] = useState<boolean>(false);
   const [logVisible, setLogVisible] = useState<boolean>(false);
 
+  const isSinglePlayer = session.numPlayers === 1;
+
   useEffect(() => {
     if (!loaded) return;
     applyOrientation(session.numPlayers);
@@ -174,15 +176,24 @@ export default function EnergyTrackerScreen() {
   };
 
   const getRotation = (index: number, numPlayers: number): number => {
-    if (numPlayers === 2) return index === 0 ? 180 : 0;
-    if (numPlayers === 3) return index % 2 === 0 ? 90 : 270;
+    if (numPlayers === 2) {
+      if (session.orientation === "landscape") return 270;
+      return index === 0 ? 180 : 0;
+    }
+    if (numPlayers === 3) {
+      if (index === 2) return 0;
+      return index % 2 === 0 ? 90 : 270;
+    }
     if (numPlayers === 4) return index % 2 === 0 ? 90 : 270;
     return session.orientation === "landscape" ? 270 : 0;
   };
 
   const getPlayerStyle = (index: number, numPlayers: number): ViewStyle => {
     if (numPlayers === 2) return { width: "100%", height: "50%" };
-    if (numPlayers === 3) return { width: "50%", height: "50%" };
+    if (numPlayers === 3) {
+      if (index == 2) return { width: "100%", height: "40%" };
+      return { width: "50%", height: "60%" };
+    }
     if (numPlayers === 4) return { width: "50%", height: "50%" };
     return { height: "100%", width: "100%" };
   };
@@ -198,7 +209,7 @@ export default function EnergyTrackerScreen() {
   };
 
   const menuItems: MenuItem[] = [
-    ...(session.numPlayers === 1
+    ...(session.numPlayers <= 2
       ? [
           {
             key: "orientation",
@@ -300,8 +311,6 @@ export default function EnergyTrackerScreen() {
 
   if (!loaded) return null;
 
-  const isSinglePlayer = session.numPlayers === 1;
-
   return (
     <View style={styles.container}>
       <SystemBars hidden={{ statusBar: true, navigationBar: true }} />
@@ -322,7 +331,7 @@ export default function EnergyTrackerScreen() {
         onSelect={(count) => {
           setNumPlayers(count);
           setPlayerCountVisible(false);
-          if (count === 1) setOrientationModalVisible(true);
+          if (count <= 2) setOrientationModalVisible(true);
         }}
         onClose={() => setPlayerCountVisible(false)}
       />
@@ -455,14 +464,12 @@ const makeStyles = (
       shadowRadius: 6,
       zIndex: 10,
     },
-    // 1 player: sits just below the energy counter, horizontally centered
     fabBottom: {
       bottom: Spacing.lg,
       alignSelf: undefined,
       left: "50%",
       marginLeft: -22,
     },
-    // 2–4 players: absolute center of the screen
     fabCenter: {
       top: "50%",
       left: "50%",
@@ -474,7 +481,6 @@ const makeStyles = (
       backgroundColor: "rgba(0,0,0,0.45)",
       zIndex: 20,
     },
-    // Half-modal bottom sheet — always portrait orientation
     bottomSheet: {
       position: "absolute",
       bottom: 0,

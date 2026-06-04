@@ -116,16 +116,38 @@ export default function EnergyCounter({
       ? { transform: [{ rotate: `${rotation}deg` as `${number}deg` }] }
       : undefined;
 
+  // For 90°/270° the halves split the tile top/bottom; for 0°/180° left/right.
+  const isVertical = rotation === 90 || rotation === 270;
+
+  // Map physical "first" half (left or top) to increment vs decrement so that,
+  // after the content rotation is applied, increment always appears on the
+  // visually correct side:
+  //   0°  → left=−  right=+   (first=dec)
+  //   180°→ left=+  right=−   (first=inc, content flips so still looks right)
+  //   90° → top=−   bottom=+  (first=dec)
+  //   270°→ top=+   bottom=−  (first=inc)
+  const firstIsIncrement = rotation === 180 || rotation === 270;
+
+  const firstHandler = firstIsIncrement ? handleIncrement : handleDecrement;
+  const secondHandler = firstIsIncrement ? handleDecrement : handleIncrement;
+  const firstHint = firstIsIncrement ? "+" : "−";
+  const secondHint = firstIsIncrement ? "−" : "+";
+
+  const firstHalfStyle = isVertical ? styles.halfTop : styles.halfLeft;
+  const secondHalfStyle = isVertical ? styles.halfBottom : styles.halfRight;
+
   return (
-    // Root: plain layout shell. flexDirection "row" so the two halves sit
-    // side by side. Never receives a transform — layout stays clean.
-    <View style={[styles.container, style]} onLayout={handleLayout}>
+    // Root: plain layout shell. flexDirection driven by rotation so halves
+    // always split the tile along the correct axis. Never receives a transform.
+    <View
+      style={[styles.container, isVertical && styles.containerVertical, style]}
+      onLayout={handleLayout}
+    >
       {/* Flash layers: absoluteFill so they cover the tile; rotated in place */}
       <Animated.View
         style={[
           StyleSheet.absoluteFill,
           { backgroundColor: Colors.gainEnergy, opacity: gainAnim },
-          rotateStyle,
         ]}
         pointerEvents="none"
       />
@@ -133,27 +155,26 @@ export default function EnergyCounter({
         style={[
           StyleSheet.absoluteFill,
           { backgroundColor: Colors.lossEnergy, opacity: lossAnim },
-          rotateStyle,
         ]}
         pointerEvents="none"
       />
 
-      {/* Left half — decrement */}
+      {/* First half (left or top) */}
       <TouchableOpacity
-        style={[styles.half, styles.halfLeft, rotateStyle]}
-        onPress={handleDecrement}
+        style={[styles.half, firstHalfStyle]}
+        onPress={firstHandler}
         activeOpacity={0.85}
       >
-        <Text style={styles.halfHint}>−</Text>
+        <Text style={[styles.halfHint, rotateStyle]}>{firstHint}</Text>
       </TouchableOpacity>
 
-      {/* Right half — increment */}
+      {/* Second half (right or bottom) */}
       <TouchableOpacity
-        style={[styles.half, styles.halfRight, rotateStyle]}
-        onPress={handleIncrement}
+        style={[styles.half, secondHalfStyle]}
+        onPress={secondHandler}
         activeOpacity={0.85}
       >
-        <Text style={styles.halfHint}>+</Text>
+        <Text style={[styles.halfHint, rotateStyle]}>{secondHint}</Text>
       </TouchableOpacity>
 
       {/* Center block: absoluteFill overlay, rotated in place */}
@@ -250,10 +271,15 @@ const makeStyles = (
       borderWidth: 1,
       borderColor: Colors.primaryDark,
     },
+    // Switched to column when rotation is 90° or 270°
+    containerVertical: {
+      flexDirection: "column",
+    },
     half: {
       flex: 1,
       justifyContent: "center",
     },
+    // Horizontal halves
     halfLeft: {
       alignItems: "flex-start",
       paddingLeft: Spacing.xl,
@@ -261,6 +287,15 @@ const makeStyles = (
     halfRight: {
       alignItems: "flex-end",
       paddingRight: Spacing.xl,
+    },
+    // Vertical halves (90° / 270°)
+    halfTop: {
+      alignItems: "center",
+      paddingTop: Spacing.xl,
+    },
+    halfBottom: {
+      alignItems: "center",
+      paddingBottom: Spacing.xl,
     },
     halfHint: {
       color: Colors.muted,
