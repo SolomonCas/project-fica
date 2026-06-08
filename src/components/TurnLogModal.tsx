@@ -196,15 +196,14 @@ export default function TurnLogModal({
   return (
     <Modal
       transparent
+      statusBarTranslucent
       animationType="slide"
       visible={visible}
       onRequestClose={onClose}
     >
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
-          <View style={styles.handle} />
 
-          {/* Sheet header */}
           <View style={styles.sheetHeader}>
             <Text style={styles.title}>Turn Log</Text>
             {groups.length > 0 && (
@@ -257,6 +256,7 @@ const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
   StyleSheet.create({
     overlay: {
       flex: 1,
+      top: 0,
       backgroundColor: "rgba(0,0,0,0.6)",
       justifyContent: "flex-end",
     },
@@ -269,14 +269,6 @@ const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
       borderTopWidth: 1,
       borderColor: Colors.border + "44",
       maxHeight: "80%",
-    },
-    handle: {
-      width: 40,
-      height: 4,
-      backgroundColor: Colors.muted,
-      borderRadius: 2,
-      alignSelf: "center",
-      marginBottom: Spacing.md,
     },
     sheetHeader: {
       alignItems: "center",

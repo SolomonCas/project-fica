@@ -94,8 +94,6 @@ export default function EnergyInputModal({
   const is90or270 = rotation === 90 || rotation === 270;
   const isLandscape = is90or270;
 
-  // SafeAreaView consumes insets on the physical screen edges. After it
-  // applies padding, the remaining safe area is:
   const safeW = screenW - insets.left - insets.right;
   const safeH = screenH - insets.top - insets.bottom;
 
@@ -107,18 +105,12 @@ export default function EnergyInputModal({
   return (
     <Modal
       transparent={false}
-      statusBarTranslucent={true}
+      statusBarTranslucent
       presentationStyle="fullScreen"
       animationType="slide"
       visible={visible}
       onRequestClose={handleClose}
     >
-      {/*
-        SafeAreaView sits outside the rotation — it pads against the physical
-        device edges (notch, home bar, etc.) before any transform is applied.
-        The inner View is then the one that rotates, sized to the remaining
-        safe space so it never clips.
-      */}
       <SafeAreaView style={styles.safeArea}>
         <View
           style={[

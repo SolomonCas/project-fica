@@ -6,16 +6,16 @@ import {
   Alert,
   ScrollView,
   type ViewStyle,
+  type DimensionValue,
 } from "react-native";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Ionicons, FontAwesome5 } from "@expo/vector-icons";
 import { SystemBars } from "react-native-edge-to-edge";
 
 import EnergyCounter from "../components/EnergyCounter";
-import OrientationModal from "../components/OrientationModal";
 import RandomizerModal from "../components/RandomizerModal";
-import type { Orientation } from "../types/screen";
+import LayoutPickerModal from "../components/LayoutPickerModal";
 import type { ColorPalette } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";
 import { type EnergyOption, type Player, State } from "../types/game";
@@ -23,6 +23,226 @@ import { useGameSession } from "../hooks/useGameSession";
 import PlayerCountModal from "../components/PlayerCountModal";
 import EnergyOptionsModal from "../components/EnergyOptionsModal";
 import TurnLogModal from "../components/TurnLogModal";
+
+// ─── Layout config ────────────────────────────────────────────────────────────
+
+type FabPosition =
+  | "center"
+  | "bottom-center"
+  | {
+      top?: DimensionValue;
+      left?: DimensionValue;
+      bottom?: DimensionValue;
+      right?: DimensionValue;
+    };
+
+type TileConfig = {
+  style: ViewStyle;
+  rotation: number;
+};
+
+export type LayoutConfig = {
+  tiles: TileConfig[];
+  fab: FabPosition;
+};
+
+// Flat array per player count — no portrait/landscape split.
+// Users pick their preferred layout visually from the layout picker.
+const LAYOUTS: Record<number, LayoutConfig[]> = {
+  1: [
+    {
+      tiles: [{ style: { width: "100%", height: "100%" }, rotation: 0 }],
+      fab: "bottom-center",
+    },
+    {
+      tiles: [{ style: { width: "100%", height: "100%" }, rotation: 180 }],
+      fab: "bottom-center",
+    },
+    {
+      tiles: [{ style: { width: "100%", height: "100%" }, rotation: 90 }],
+      fab: "bottom-center",
+    },
+    {
+      tiles: [{ style: { width: "100%", height: "100%" }, rotation: 270 }],
+      fab: "bottom-center",
+    },
+  ],
+
+  2: [
+    {
+      tiles: [
+        { style: { width: "100%", height: "50%" }, rotation: 180 },
+        { style: { width: "100%", height: "50%" }, rotation: 0 },
+      ],
+      fab: "center",
+    },
+    {
+      tiles: [
+        { style: { width: "100%", height: "50%" }, rotation: 90 },
+        { style: { width: "100%", height: "50%" }, rotation: 270 },
+      ],
+      fab: "center",
+    },
+    {
+      tiles: [
+        { style: { width: "100%", height: "50%" }, rotation: 90 },
+        { style: { width: "100%", height: "50%" }, rotation: 90 },
+      ],
+      fab: "center",
+    },
+    {
+      tiles: [
+        { style: { width: "100%", height: "50%" }, rotation: 270 },
+        { style: { width: "100%", height: "50%" }, rotation: 270 },
+      ],
+      fab: "center",
+    },
+    {
+      tiles: [
+        { style: { width: "100%", height: "50%" }, rotation: 0 },
+        { style: { width: "100%", height: "50%" }, rotation: 0 },
+      ],
+      fab: "center",
+    },
+  ],
+
+  3: [
+    {
+      tiles: [
+        { style: { width: "50%", height: "60%" }, rotation: 90 },
+        { style: { width: "50%", height: "60%" }, rotation: 270 },
+        { style: { width: "100%", height: "40%" }, rotation: 0 },
+      ],
+      fab: { top: "60%", left: "50%" },
+    },
+    // Top player full-width, bottom two split
+    {
+      tiles: [
+        { style: { width: "100%", height: "40%" }, rotation: 180 },
+        { style: { width: "50%", height: "60%" }, rotation: 90 },
+        { style: { width: "50%", height: "60%" }, rotation: 270 },
+      ],
+      fab: { top: "40%", left: "50%" },
+    },
+    // Three columns
+    {
+      tiles: [
+        { style: { width: "50%", height: "50%" }, rotation: 90 },
+        { style: { width: "50%", height: "50%" }, rotation: 270 },
+        { style: { width: "50%", height: "50%" }, rotation: 90 },
+      ],
+      fab: "center",
+    },
+    {
+      tiles: [
+        { style: { width: "50%", height: "50%" }, rotation: 90 },
+        { style: { width: "50%", height: "50%" }, rotation: 270 },
+        {
+          style: {
+            position: "absolute",
+            bottom: 0,
+            right: 0,
+            width: "50%",
+            height: "50%",
+          },
+          rotation: 270,
+        },
+      ],
+      fab: "center",
+    },
+    {
+      tiles: [
+        {
+          style: {
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "50%",
+            height: "50%",
+          },
+          rotation: 90,
+        },
+        {
+          style: {
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            width: "50%",
+            height: "50%",
+          },
+          rotation: 90,
+        },
+        {
+          style: {
+            position: "absolute",
+            bottom: 0,
+            right: 0,
+            width: "50%",
+            height: "50%",
+          },
+          rotation: 270,
+        },
+      ],
+      fab: "center",
+    },
+    {
+      tiles: [
+        {
+          style: {
+            position: "absolute",
+            top: 0,
+            right: 0,
+            width: "50%",
+            height: "50%",
+          },
+          rotation: 270,
+        },
+        {
+          style: {
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            width: "50%",
+            height: "50%",
+          },
+          rotation: 90,
+        },
+        {
+          style: {
+            position: "absolute",
+            bottom: 0,
+            right: 0,
+            width: "50%",
+            height: "50%",
+          },
+          rotation: 270,
+        },
+      ],
+      fab: "center",
+    },
+  ],
+
+  4: [
+    // 2x2 grid — opposing players face each other
+    {
+      tiles: [
+        { style: { width: "50%", height: "50%" }, rotation: 90 },
+        { style: { width: "50%", height: "50%" }, rotation: 270 },
+        { style: { width: "50%", height: "50%" }, rotation: 90 },
+        { style: { width: "50%", height: "50%" }, rotation: 270 },
+      ],
+      fab: "center",
+    },
+  ],
+};
+
+const getLayouts = (numPlayers: number = 1): LayoutConfig[] =>
+  LAYOUTS[numPlayers] ?? LAYOUTS[1]!;
+
+const getLayout = (numPlayers: number, index: number): LayoutConfig =>
+  getLayouts(numPlayers)[index % getLayouts(numPlayers).length]!;
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 export default function EnergyTrackerScreen() {
   const { Colors, Spacing, FontSize } = useTheme();
@@ -33,29 +253,20 @@ export default function EnergyTrackerScreen() {
     loaded,
     updatePlayer,
     restartGame,
-    undoLastAction,
     revertToEntry,
     setNumPlayers,
     setEnergyOption,
-    setOrientation,
+    setLayout,
     advanceTurn,
   } = useGameSession();
 
   const router = useRouter();
-  const [orientationModalVisible, setOrientationModalVisible] =
-    useState<boolean>(false);
-  const [menuVisible, setMenuVisible] = useState<boolean>(false);
-  const [randomizerVisible, setRandomizerVisible] = useState<boolean>(false);
-  const [playerCountVisible, setPlayerCountVisible] = useState<boolean>(false);
-  const [toolsVisible, setToolsVisible] = useState<boolean>(false);
-  const [logVisible, setLogVisible] = useState<boolean>(false);
-
-  const isSinglePlayer = session.numPlayers === 1;
-
-  useEffect(() => {
-    if (!loaded) return;
-    applyOrientation(session.numPlayers);
-  }, [session.numPlayers]);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [randomizerVisible, setRandomizerVisible] = useState(false);
+  const [playerCountVisible, setPlayerCountVisible] = useState(false);
+  const [toolsVisible, setToolsVisible] = useState(false);
+  const [logVisible, setLogVisible] = useState(false);
+  const [layoutPickerVisible, setLayoutPickerVisible] = useState(false);
 
   const handleIncrement = (player: Player, input_inc?: number) => {
     if (
@@ -67,7 +278,6 @@ export default function EnergyTrackerScreen() {
       input_inc ?? session.energyOption.inc_energy,
       session.energyOption.max_energy - player.energy,
     );
-
     updatePlayer(
       player.player_id,
       (p) => ({ ...p, energy: p.energy + gained }),
@@ -91,7 +301,6 @@ export default function EnergyTrackerScreen() {
       input_dec ?? session.energyOption.dec_energy,
       player.energy,
     );
-
     updatePlayer(player.player_id, (p) => ({ ...p, energy: p.energy - lost }), {
       state: State.LOSS_ENERGY,
       value: lost,
@@ -102,7 +311,6 @@ export default function EnergyTrackerScreen() {
 
   const handleEnergyBlast = (player: Player) => {
     if (player.energy < session.energyOption.blast_energy) return;
-
     updatePlayer(
       player.player_id,
       (p) => ({ ...p, energy: p.energy - session.energyOption.blast_energy }),
@@ -120,7 +328,6 @@ export default function EnergyTrackerScreen() {
       session.energyOption.charge_energy,
       session.energyOption.max_energy - player.energy,
     );
-
     updatePlayer(
       player.player_id,
       (p) => ({ ...p, energy: p.energy + charged }),
@@ -131,7 +338,6 @@ export default function EnergyTrackerScreen() {
         snapshot_energy: player.energy,
       },
     );
-
     advanceTurn();
   };
 
@@ -152,78 +358,56 @@ export default function EnergyTrackerScreen() {
     restartGame();
   };
 
-  const applyOrientation = (count: number, orientation?: Orientation) => {
-    if (count === 4) {
-      setOrientation("landscape");
-      return;
+  const handleBack = () => router.back();
+
+  // ── Active layout ────────────────────────────────────────────────────────
+  const availableLayouts = getLayouts(session.numPlayers);
+  const layout = getLayout(session.numPlayers, session.layout);
+  const hasMultipleLayouts = availableLayouts.length > 1;
+
+  const fabStyle = ((): ViewStyle => {
+    const { fab } = layout;
+    const base = styles.fab;
+    if (fab === "center") {
+      return {
+        ...base,
+        top: "50%",
+        left: "50%",
+        marginTop: -22,
+        marginLeft: -22,
+      };
     }
-    const target = orientation ?? "portrait";
-    setOrientation(target);
-  };
-
-  const handleSelectModal = (orientation: Orientation = "portrait") => {
-    setOrientationModalVisible(false);
-    setMenuVisible(false);
-    applyOrientation(session.numPlayers, orientation);
-  };
-
-  const handleCloseModal = () => {
-    handleSelectModal(session.orientation);
-  };
-
-  const handleBack = () => {
-    router.back();
-  };
-
-  const getRotation = (index: number, numPlayers: number): number => {
-    if (numPlayers === 2) {
-      if (session.orientation === "landscape") return 270;
-      return index === 0 ? 180 : 0;
+    if (fab === "bottom-center") {
+      return { ...base, bottom: Spacing.lg, left: "50%", marginLeft: -22 };
     }
-    if (numPlayers === 3) {
-      if (index === 2) return 0;
-      return index % 2 === 0 ? 90 : 270;
-    }
-    if (numPlayers === 4) return index % 2 === 0 ? 90 : 270;
-    return session.orientation === "landscape" ? 270 : 0;
-  };
+    return { ...base, marginLeft: -22, marginTop: -22, ...fab };
+  })();
+  // ─────────────────────────────────────────────────────────────────────────
 
-  const getPlayerStyle = (index: number, numPlayers: number): ViewStyle => {
-    if (numPlayers === 2) return { width: "100%", height: "50%" };
-    if (numPlayers === 3) {
-      if (index == 2) return { width: "100%", height: "40%" };
-      return { width: "50%", height: "60%" };
-    }
-    if (numPlayers === 4) return { width: "50%", height: "50%" };
-    return { height: "100%", width: "100%" };
-  };
-
-  // ─── Menu items definition ────────────────────────────────────────────────
   type MenuItem = {
     key: string;
     label: string;
     icon: React.ReactNode;
     onPress: () => void;
-    condition?: boolean;
     muted?: boolean;
   };
 
   const menuItems: MenuItem[] = [
-    ...(session.numPlayers <= 2
+    ...(hasMultipleLayouts
       ? [
           {
-            key: "orientation",
-            label: "Change Orientation",
+            key: "layout",
+            label: "Change Layout",
             icon: (
               <Ionicons
-                name="phone-portrait-sharp"
+                name="grid-outline"
                 color={Colors.primary}
                 size={FontSize.sm}
               />
             ),
             onPress: () => {
               setMenuVisible(false);
-              setOrientationModalVisible(true);
+              setLayoutPickerVisible(true);
             },
           },
         ]
@@ -307,124 +491,112 @@ export default function EnergyTrackerScreen() {
       muted: true,
     },
   ];
-  // ─────────────────────────────────────────────────────────────────────────
 
   if (!loaded) return null;
 
   return (
     <View style={styles.container}>
-      <SystemBars hidden={{ statusBar: true, navigationBar: true }} />
-      <OrientationModal
-        visible={orientationModalVisible}
-        onSelect={handleSelectModal}
-        onClose={() => handleCloseModal()}
-      />
+      <SystemBars hidden={true} />
 
       <RandomizerModal
         visible={randomizerVisible}
         onClose={() => setRandomizerVisible(false)}
       />
-
       <PlayerCountModal
         visible={playerCountVisible}
         current={session.numPlayers}
         onSelect={(count) => {
           setNumPlayers(count);
           setPlayerCountVisible(false);
-          if (count <= 2) setOrientationModalVisible(true);
+          if (getLayouts(count).length > 1) setLayoutPickerVisible(true);
         }}
         onClose={() => setPlayerCountVisible(false)}
       />
-
       <EnergyOptionsModal
         visible={toolsVisible}
         current={session.energyOption}
         onSave={handleSaveOptions}
         onClose={() => setToolsVisible(false)}
       />
-
       <TurnLogModal
         visible={logVisible}
         players={session.players}
         onRevert={(playerId, entryIndex) => revertToEntry(playerId, entryIndex)}
         onClose={() => setLogVisible(false)}
       />
+      <LayoutPickerModal
+        visible={layoutPickerVisible}
+        layouts={availableLayouts}
+        currentIndex={session.layout}
+        onSelect={(index) => {
+          setLayout(index);
+          restartGame();
+        }}
+        onClose={() => setLayoutPickerVisible(false)}
+      />
 
-      {!orientationModalVisible && (
-        <>
-          {/* Players */}
-          <View style={styles.playersContainer}>
-            {session.players.map((player, index) => (
-              <EnergyCounter
-                key={player.player_id}
-                player={player}
-                energyOption={session.energyOption}
-                onIncrement={handleIncrement}
-                onDecrement={handleDecrement}
-                onEnergyBlast={handleEnergyBlast}
-                onNextTurn={handleNextTurn}
-                style={getPlayerStyle(index, session.numPlayers)}
-                rotation={getRotation(index, session.numPlayers)}
-              />
-            ))}
-          </View>
-
-          {/* FAB — bottom-center for 1 player, screen-center otherwise */}
-          <Pressable
-            style={[
-              styles.fab,
-              isSinglePlayer ? styles.fabBottom : styles.fabCenter,
-            ]}
-            onPress={() => setMenuVisible((prev) => !prev)}
-          >
-            <Ionicons
-              name="menu-sharp"
-              size={FontSize.lg}
-              color={Colors.primaryDark}
+      <View style={styles.playersContainer}>
+        {session.players.map((player, index) => {
+          const tile = layout.tiles[index];
+          return (
+            <EnergyCounter
+              key={player.player_id}
+              player={player}
+              energyOption={session.energyOption}
+              onIncrement={handleIncrement}
+              onDecrement={handleDecrement}
+              onEnergyBlast={handleEnergyBlast}
+              onNextTurn={handleNextTurn}
+              style={tile?.style}
+              rotation={tile?.rotation}
             />
-          </Pressable>
+          );
+        })}
+      </View>
 
-          {/* Half-modal bottom sheet menu */}
-          {menuVisible && (
-            <>
-              {/* Dim overlay */}
-              <Pressable
-                style={styles.dismissOverlay}
-                onPress={() => setMenuVisible(false)}
-              />
+      <Pressable
+        style={fabStyle}
+        onPress={() => setMenuVisible((prev) => !prev)}
+      >
+        <Ionicons
+          name="menu-sharp"
+          size={FontSize.lg}
+          color={Colors.primaryDark}
+        />
+      </Pressable>
 
-              {/* Bottom sheet */}
-              <View style={styles.bottomSheet}>
-                {/* Drag handle */}
-                <View style={styles.dragHandle} />
-
-                <ScrollView
-                  bounces={false}
-                  showsVerticalScrollIndicator={false}
-                  keyboardShouldPersistTaps="handled"
-                >
-                  {menuItems.map((item, idx) => (
-                    <View key={item.key}>
-                      {idx > 0 && <View style={styles.menuDivider} />}
-                      <Pressable style={styles.menuItem} onPress={item.onPress}>
-                        <View style={styles.menuItemInner}>
-                          <View style={styles.menuItemIcon}>{item.icon}</View>
-                          <Text
-                            style={[
-                              styles.menuItemText,
-                              item.muted && styles.menuItemTextMuted,
-                            ]}
-                          >
-                            {item.label}
-                          </Text>
-                        </View>
-                      </Pressable>
+      {menuVisible && (
+        <>
+          <Pressable
+            style={styles.dismissOverlay}
+            onPress={() => setMenuVisible(false)}
+          />
+          <View style={styles.bottomSheet}>
+            <ScrollView
+              bounces={false}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              {menuItems.map((item, idx) => (
+                <View key={item.key}>
+                  {idx > 0 && <View style={styles.menuDivider} />}
+                  <Pressable style={styles.menuItem} onPress={item.onPress}>
+                    <View style={styles.menuItemInner}>
+                      <View style={styles.menuItemIcon}>{item.icon}</View>
+                      <Text
+                        style={[
+                          styles.menuItemText,
+                          item.muted && styles.menuItemTextMuted,
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
                     </View>
-                  ))}
-                </ScrollView>
-              </View>
-            </>
-          )}
+                  </Pressable>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
         </>
       )}
     </View>
@@ -437,16 +609,12 @@ const makeStyles = (
   FontSize: typeof import("../constants/theme").FontSize,
 ) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-    },
-    // Fills the whole screen so players tile correctly
+    container: { flex: 1 },
     playersContainer: {
       ...StyleSheet.absoluteFillObject,
       flexDirection: "row",
       flexWrap: "wrap",
     },
-    // FAB shared base
     fab: {
       position: "absolute",
       width: 44,
@@ -463,18 +631,6 @@ const makeStyles = (
       shadowOpacity: 0.4,
       shadowRadius: 6,
       zIndex: 10,
-    },
-    fabBottom: {
-      bottom: Spacing.lg,
-      alignSelf: undefined,
-      left: "50%",
-      marginLeft: -22,
-    },
-    fabCenter: {
-      top: "50%",
-      left: "50%",
-      marginTop: -22,
-      marginLeft: -22,
     },
     dismissOverlay: {
       ...StyleSheet.absoluteFillObject,
@@ -497,7 +653,6 @@ const makeStyles = (
       shadowOpacity: 0.35,
       shadowRadius: 12,
       zIndex: 30,
-      // Never rotated — always readable in portrait
     },
     dragHandle: {
       alignSelf: "center",

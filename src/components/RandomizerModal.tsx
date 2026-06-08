@@ -43,6 +43,7 @@ export default function RandomizerModal({ visible, onClose }: Props) {
   return (
     <Modal
       transparent
+      statusBarTranslucent
       animationType="fade"
       visible={visible}
       onRequestClose={onClose}

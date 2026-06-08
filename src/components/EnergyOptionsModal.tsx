@@ -19,6 +19,7 @@ import {
   INITIAL_INCREMENT,
   MAX_ENERGY,
 } from "../constants/game-tracker";
+import { StatusBar } from "expo-status-bar";
 
 type Props = {
   visible: boolean;
@@ -97,14 +98,15 @@ export default function EnergyOptionsModal({
   return (
     <Modal
       transparent
+      statusBarTranslucent
       animationType="slide"
       visible={visible}
       onRequestClose={onClose}
       onShow={handleOpen}
     >
+      {/* <StatusBar backgroundColor="rgba(0,0,0,0.6)" /> */}
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
-          <View style={styles.handle} />
           <Text style={styles.title}>Energy Settings</Text>
 
           <ScrollView
@@ -176,14 +178,6 @@ const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
       borderTopWidth: 1,
       borderColor: Colors.border + "44",
       maxHeight: "80%",
-    },
-    handle: {
-      width: 40,
-      height: 4,
-      backgroundColor: Colors.muted,
-      borderRadius: 2,
-      alignSelf: "center",
-      marginBottom: Spacing.md,
     },
     title: {
       color: Colors.text,

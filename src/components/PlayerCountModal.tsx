@@ -31,6 +31,7 @@ export default function PlayerCountModal({
   return (
     <Modal
       transparent
+      statusBarTranslucent
       animationType="fade"
       visible={visible}
       onRequestClose={onClose}

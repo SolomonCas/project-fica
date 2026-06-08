@@ -36,7 +36,7 @@ const DEFAULT_SESSION: GameSession = {
   players: createPlayers(MIN_PLAYERS, INITIAL_ENERGY),
   energyOption: DEFAULT_ENERGY_OPTION,
   currTurn: 1,
-  orientation: "portrait",
+  layout: 0,
   numPlayers: MIN_PLAYERS,
 };
 
@@ -181,9 +181,9 @@ export function useGameSession() {
     });
   }, []);
 
-  const setOrientation = useCallback(
-    (orientation: "portrait" | "landscape") => {
-      persist({ ...session, orientation });
+  const setLayout = useCallback(
+    (layout: number) => {
+      persist({ ...session, layout });
     },
     [session, persist],
   );
@@ -205,7 +205,7 @@ export function useGameSession() {
     restartGame,
     setNumPlayers,
     setEnergyOption,
-    setOrientation,
+    setLayout,
     advanceTurn,
   };
 }

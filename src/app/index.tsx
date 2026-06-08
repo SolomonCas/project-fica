@@ -4,7 +4,6 @@ import { useRouter } from "expo-router";
 
 import { useTheme } from "../hooks/useTheme";
 import type { ColorPalette } from "../constants/theme";
-import { SystemBars } from "react-native-edge-to-edge";
 
 export default function MainScreen() {
   const { Colors, Spacing, FontSize } = useTheme();
@@ -12,7 +11,6 @@ export default function MainScreen() {
   const router = useRouter();
   return (
     <SafeAreaView style={styles.container}>
-      <SystemBars hidden={false} />
       <Text style={styles.appName}>Project FICA</Text>
       <Pressable
         style={styles.button}
