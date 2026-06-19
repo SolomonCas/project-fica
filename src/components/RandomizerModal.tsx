@@ -8,7 +8,7 @@ import {
   Pressable,
 } from "react-native";
 import { useTheme } from "../hooks/useTheme";
-import type { ColorPalette } from "../constants/theme";
+import type { ColorPalette } from "../types/screen";
 import { FontAwesome5 } from "@expo/vector-icons";
 
 type Props = {

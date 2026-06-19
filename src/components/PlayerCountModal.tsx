@@ -7,7 +7,7 @@ import {
   Pressable,
 } from "react-native";
 import { useTheme } from "../hooks/useTheme";
-import type { ColorPalette } from "../constants/theme";
+import type { ColorPalette } from "../types/screen";
 import { useMemo } from "react";
 import { MAX_PLAYERS, MIN_PLAYERS } from "../constants/game-tracker";
 
@@ -17,7 +17,6 @@ type Props = {
   onSelect: (count: number) => void;
   onClose: () => void;
 };
-
 
 export default function PlayerCountModal({
   visible,
@@ -76,7 +75,11 @@ export default function PlayerCountModal({
   );
 }
 
-const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
+const makeStyles = (
+  Colors: ColorPalette,
+  Spacing: typeof import("../constants/theme").Spacing,
+  FontSize: typeof import("../constants/theme").FontSize,
+) =>
   StyleSheet.create({
     overlay: {
       flex: 1,
@@ -133,5 +136,4 @@ const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
     optionNumberActive: {
       color: Colors.primary,
     },
-    
   });

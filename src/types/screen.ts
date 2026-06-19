@@ -1,6 +1,6 @@
 import type { ViewStyle, DimensionValue } from "react-native";
 
-export type FabPosition =
+type FabPosition =
   | "center"
   | "bottom-center"
   | {
@@ -10,7 +10,7 @@ export type FabPosition =
       right?: DimensionValue;
     };
 
-export type TileConfig = {
+type TileConfig = {
   style: ViewStyle;
   rotation: number;
 };
@@ -20,3 +20,16 @@ export type LayoutConfig = {
   fab: FabPosition;
 };
 
+export type ColorPalette = {
+  background: string;
+  surface: string;
+  surfaceAlt: string;
+  primary: string;
+  primaryDark: string;
+  text: string;
+  muted: string;
+  divider: string;
+  border: string;
+  gainEnergy: string;
+  lossEnergy: string;
+};

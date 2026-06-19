@@ -11,8 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../hooks/useTheme";
-import type { ColorPalette } from "../constants/theme";
-import type { LayoutConfig } from "../types/screen";
+import type { LayoutConfig, ColorPalette } from "../types/screen";
 
 type Props = {
   visible: boolean;
@@ -233,7 +232,11 @@ export default function LayoutPickerModal({
   );
 }
 
-const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
+const makeStyles = (
+  Colors: ColorPalette,
+  Spacing: typeof import("../constants/theme").Spacing,
+  FontSize: typeof import("../constants/theme").FontSize,
+) =>
   StyleSheet.create({
     container: {
       flex: 1,

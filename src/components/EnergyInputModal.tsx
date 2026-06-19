@@ -13,7 +13,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
-import type { ColorPalette } from "../constants/theme";
+import type { ColorPalette } from "../types/screen";
 import { useTheme } from "../hooks/useTheme";
 
 type Props = {
@@ -312,9 +312,8 @@ export default function EnergyInputModal({
   );
 }
 
-const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
+const makeStyles = (Colors: ColorPalette, Spacing: typeof import("../constants/theme").Spacing, FontSize: typeof import("../constants/theme").FontSize) =>
   StyleSheet.create({
-    // Outer SafeAreaView — never rotated, pads against physical device edges
     safeArea: {
       flex: 1,
       backgroundColor: Colors.background,

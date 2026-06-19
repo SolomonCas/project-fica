@@ -24,16 +24,17 @@ const DEFAULT_ENERGY_OPTION: EnergyOption = {
   max_energy: MAX_ENERGY,
 };
 
-const createPlayers = (count: number, init_energy: number): Player[] =>
+const createPlayers = (count: number, energy_option: EnergyOption): Player[] =>
   Array.from({ length: count }, (_, i: number) => ({
     player_id: `${Date.now()}-Player-${i + 1}`,
     playerName: `Player ${i + 1}`,
-    energy: init_energy,
+    energy: energy_option.init_energy,
     turn_log: [],
+    energy_option,
   }));
 
 const DEFAULT_SESSION: GameSession = {
-  players: createPlayers(MIN_PLAYERS, INITIAL_ENERGY),
+  players: createPlayers(MIN_PLAYERS, DEFAULT_ENERGY_OPTION),
   energyOption: DEFAULT_ENERGY_OPTION,
   currTurn: 1,
   layout: 0,
@@ -82,10 +83,7 @@ export function useGameSession() {
           if (!logEntry) return updated;
           return {
             ...updated,
-            turn_log: [
-              ...updated.turn_log,
-              { no: prev.currTurn, ...logEntry },
-            ],
+            turn_log: [...updated.turn_log, { no: prev.currTurn, ...logEntry }],
           };
         }),
       };
@@ -148,7 +146,7 @@ export function useGameSession() {
       const next: GameSession = {
         ...prev,
         currTurn: 1,
-        players: createPlayers(prev.numPlayers, prev.energyOption.init_energy),
+        players: createPlayers(prev.numPlayers, prev.energyOption),
       };
       AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next)).catch(() => {});
       return next;
@@ -160,7 +158,7 @@ export function useGameSession() {
       const next: GameSession = {
         ...prev,
         numPlayers: count,
-        players: createPlayers(count, prev.energyOption.init_energy),
+        players: createPlayers(count, prev.energyOption),
         currTurn: 1,
       };
       AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next)).catch(() => {});
@@ -173,13 +171,35 @@ export function useGameSession() {
       const next: GameSession = {
         ...prev,
         energyOption: option,
-        players: createPlayers(prev.numPlayers, option.init_energy),
+        players: createPlayers(prev.numPlayers, option),
         currTurn: 1,
       };
       AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next)).catch(() => {});
       return next;
     });
   }, []);
+
+  const setPlayerEnergyOption = useCallback(
+    (playerId: string, option: EnergyOption) => {
+      setSession((prev) => {
+        const next: GameSession = {
+          ...prev,
+          players: prev.players.map((p) =>
+            p.player_id !== playerId
+              ? p
+              : {
+                  ...p,
+                  energy_option: option,
+                },
+          ),
+        };
+
+        AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next)).catch(() => {});
+        return next;
+      });
+    },
+    [],
+  );
 
   const setLayout = useCallback(
     (layout: number) => {
@@ -206,6 +226,7 @@ export function useGameSession() {
     setNumPlayers,
     setEnergyOption,
     setLayout,
+    setPlayerEnergyOption,
     advanceTurn,
   };
 }

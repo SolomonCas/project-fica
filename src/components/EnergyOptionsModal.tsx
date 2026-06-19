@@ -9,7 +9,7 @@ import {
   ScrollView,
 } from "react-native";
 import { useTheme } from "../hooks/useTheme";
-import type { ColorPalette } from "../constants/theme";
+import type { ColorPalette } from "../types/screen";
 import type { EnergyOption } from "../types/game";
 import {
   ENERGY_BLAST,
@@ -19,7 +19,6 @@ import {
   INITIAL_INCREMENT,
   MAX_ENERGY,
 } from "../constants/game-tracker";
-import { StatusBar } from "expo-status-bar";
 
 type Props = {
   visible: boolean;
@@ -104,7 +103,6 @@ export default function EnergyOptionsModal({
       onRequestClose={onClose}
       onShow={handleOpen}
     >
-      {/* <StatusBar backgroundColor="rgba(0,0,0,0.6)" /> */}
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
           <Text style={styles.title}>Energy Settings</Text>

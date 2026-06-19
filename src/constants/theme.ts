@@ -1,3 +1,5 @@
+import type { ColorPalette } from "../types/screen";
+
 export const Spacing = {
   xs: 4,
   sm: 8,
@@ -12,20 +14,6 @@ export const FontSize = {
   lg: 22,
   xl: 32,
   xxl: 48,
-};
-
-export type ColorPalette = {
-  background: string;
-  surface: string;
-  surfaceAlt: string;
-  primary: string;
-  primaryDark: string;
-  text: string;
-  muted: string;
-  divider: string;
-  border: string;
-  gainEnergy: string;
-  lossEnergy: string;
 };
 
 export const DarkColors: ColorPalette = {

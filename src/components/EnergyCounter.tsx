@@ -4,14 +4,17 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
+  Modal,
   Animated,
   type ViewStyle,
   type LayoutChangeEvent,
 } from "react-native";
 import EnergyInputModal from "./EnergyInputModal";
 import { useTheme } from "../hooks/useTheme";
-import type { ColorPalette } from "../constants/theme";
+import type { ColorPalette } from "../types/screen";
 import type { EnergyOption, Player } from "../types/game";
+
+
 
 type Props = {
   player: Player;
@@ -42,6 +45,7 @@ export default function EnergyCounter({
   const lossAnim = useRef(new Animated.Value(0)).current;
 
   const [compSize, setCompSize] = useState({ width: 0, height: 0 });
+  const [isModalVisible, setIsModalVisible] = useState(false);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -143,6 +147,7 @@ export default function EnergyCounter({
       style={[styles.container, isVertical && styles.containerVertical, style]}
       onLayout={handleLayout}
     >
+      
       {/* Flash layers: absoluteFill so they cover the tile; rotated in place */}
       <Animated.View
         style={[

@@ -6,7 +6,6 @@ import {
   Alert,
   ScrollView,
   type ViewStyle,
-  type DimensionValue,
 } from "react-native";
 import { useState } from "react";
 import { useRouter } from "expo-router";
@@ -16,7 +15,8 @@ import { SystemBars } from "react-native-edge-to-edge";
 import EnergyCounter from "../components/EnergyCounter";
 import RandomizerModal from "../components/RandomizerModal";
 import LayoutPickerModal from "../components/LayoutPickerModal";
-import type { ColorPalette } from "../constants/theme";
+import { LAYOUTS } from "../constants/energy-counter-layout";
+import type { LayoutConfig, ColorPalette } from "../types/screen";
 import { useTheme } from "../hooks/useTheme";
 import { type EnergyOption, type Player, State } from "../types/game";
 import { useGameSession } from "../hooks/useGameSession";
@@ -24,225 +24,12 @@ import PlayerCountModal from "../components/PlayerCountModal";
 import EnergyOptionsModal from "../components/EnergyOptionsModal";
 import TurnLogModal from "../components/TurnLogModal";
 
-// ─── Layout config ────────────────────────────────────────────────────────────
-
-type FabPosition =
-  | "center"
-  | "bottom-center"
-  | {
-      top?: DimensionValue;
-      left?: DimensionValue;
-      bottom?: DimensionValue;
-      right?: DimensionValue;
-    };
-
-type TileConfig = {
-  style: ViewStyle;
-  rotation: number;
-};
-
-export type LayoutConfig = {
-  tiles: TileConfig[];
-  fab: FabPosition;
-};
-
-// Flat array per player count — no portrait/landscape split.
-// Users pick their preferred layout visually from the layout picker.
-const LAYOUTS: Record<number, LayoutConfig[]> = {
-  1: [
-    {
-      tiles: [{ style: { width: "100%", height: "100%" }, rotation: 0 }],
-      fab: "bottom-center",
-    },
-    {
-      tiles: [{ style: { width: "100%", height: "100%" }, rotation: 180 }],
-      fab: "bottom-center",
-    },
-    {
-      tiles: [{ style: { width: "100%", height: "100%" }, rotation: 90 }],
-      fab: "bottom-center",
-    },
-    {
-      tiles: [{ style: { width: "100%", height: "100%" }, rotation: 270 }],
-      fab: "bottom-center",
-    },
-  ],
-
-  2: [
-    {
-      tiles: [
-        { style: { width: "100%", height: "50%" }, rotation: 180 },
-        { style: { width: "100%", height: "50%" }, rotation: 0 },
-      ],
-      fab: "center",
-    },
-    {
-      tiles: [
-        { style: { width: "100%", height: "50%" }, rotation: 90 },
-        { style: { width: "100%", height: "50%" }, rotation: 270 },
-      ],
-      fab: "center",
-    },
-    {
-      tiles: [
-        { style: { width: "100%", height: "50%" }, rotation: 90 },
-        { style: { width: "100%", height: "50%" }, rotation: 90 },
-      ],
-      fab: "center",
-    },
-    {
-      tiles: [
-        { style: { width: "100%", height: "50%" }, rotation: 270 },
-        { style: { width: "100%", height: "50%" }, rotation: 270 },
-      ],
-      fab: "center",
-    },
-    {
-      tiles: [
-        { style: { width: "100%", height: "50%" }, rotation: 0 },
-        { style: { width: "100%", height: "50%" }, rotation: 0 },
-      ],
-      fab: "center",
-    },
-  ],
-
-  3: [
-    {
-      tiles: [
-        { style: { width: "50%", height: "60%" }, rotation: 90 },
-        { style: { width: "50%", height: "60%" }, rotation: 270 },
-        { style: { width: "100%", height: "40%" }, rotation: 0 },
-      ],
-      fab: { top: "60%", left: "50%" },
-    },
-    // Top player full-width, bottom two split
-    {
-      tiles: [
-        { style: { width: "100%", height: "40%" }, rotation: 180 },
-        { style: { width: "50%", height: "60%" }, rotation: 90 },
-        { style: { width: "50%", height: "60%" }, rotation: 270 },
-      ],
-      fab: { top: "40%", left: "50%" },
-    },
-    // Three columns
-    {
-      tiles: [
-        { style: { width: "50%", height: "50%" }, rotation: 90 },
-        { style: { width: "50%", height: "50%" }, rotation: 270 },
-        { style: { width: "50%", height: "50%" }, rotation: 90 },
-      ],
-      fab: "center",
-    },
-    {
-      tiles: [
-        { style: { width: "50%", height: "50%" }, rotation: 90 },
-        { style: { width: "50%", height: "50%" }, rotation: 270 },
-        {
-          style: {
-            position: "absolute",
-            bottom: 0,
-            right: 0,
-            width: "50%",
-            height: "50%",
-          },
-          rotation: 270,
-        },
-      ],
-      fab: "center",
-    },
-    {
-      tiles: [
-        {
-          style: {
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: "50%",
-            height: "50%",
-          },
-          rotation: 90,
-        },
-        {
-          style: {
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            width: "50%",
-            height: "50%",
-          },
-          rotation: 90,
-        },
-        {
-          style: {
-            position: "absolute",
-            bottom: 0,
-            right: 0,
-            width: "50%",
-            height: "50%",
-          },
-          rotation: 270,
-        },
-      ],
-      fab: "center",
-    },
-    {
-      tiles: [
-        {
-          style: {
-            position: "absolute",
-            top: 0,
-            right: 0,
-            width: "50%",
-            height: "50%",
-          },
-          rotation: 270,
-        },
-        {
-          style: {
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            width: "50%",
-            height: "50%",
-          },
-          rotation: 90,
-        },
-        {
-          style: {
-            position: "absolute",
-            bottom: 0,
-            right: 0,
-            width: "50%",
-            height: "50%",
-          },
-          rotation: 270,
-        },
-      ],
-      fab: "center",
-    },
-  ],
-
-  4: [
-    // 2x2 grid — opposing players face each other
-    {
-      tiles: [
-        { style: { width: "50%", height: "50%" }, rotation: 90 },
-        { style: { width: "50%", height: "50%" }, rotation: 270 },
-        { style: { width: "50%", height: "50%" }, rotation: 90 },
-        { style: { width: "50%", height: "50%" }, rotation: 270 },
-      ],
-      fab: "center",
-    },
-  ],
-};
-
 const getLayouts = (numPlayers: number = 1): LayoutConfig[] =>
   LAYOUTS[numPlayers] ?? LAYOUTS[1]!;
 
 const getLayout = (numPlayers: number, index: number): LayoutConfig =>
   getLayouts(numPlayers)[index % getLayouts(numPlayers).length]!;
 
-// ─────────────────────────────────────────────────────────────────────────────
 
 export default function EnergyTrackerScreen() {
   const { Colors, Spacing, FontSize } = useTheme();
@@ -269,14 +56,16 @@ export default function EnergyTrackerScreen() {
   const [layoutPickerVisible, setLayoutPickerVisible] = useState(false);
 
   const handleIncrement = (player: Player, input_inc?: number) => {
+    const max_energy = player.energy_option.max_energy ?? session.energyOption.max_energy;
+    const inc_energy = player.energy_option.inc_energy ?? session.energyOption.max_energy;
     if (
-      player.energy >= session.energyOption.max_energy ||
+      player.energy >= max_energy ||
       (input_inc !== undefined && input_inc === 0)
     )
       return;
     const gained = Math.min(
-      input_inc ?? session.energyOption.inc_energy,
-      session.energyOption.max_energy - player.energy,
+      input_inc ?? inc_energy,
+      max_energy - player.energy,
     );
     updatePlayer(
       player.player_id,
@@ -298,7 +87,7 @@ export default function EnergyTrackerScreen() {
     )
       return;
     const lost = Math.min(
-      input_dec ?? session.energyOption.dec_energy,
+      input_dec ?? player.energy_option.dec_energy ?? session.energyOption.dec_energy,
       player.energy,
     );
     updatePlayer(player.player_id, (p) => ({ ...p, energy: p.energy - lost }), {
@@ -310,23 +99,26 @@ export default function EnergyTrackerScreen() {
   };
 
   const handleEnergyBlast = (player: Player) => {
-    if (player.energy < session.energyOption.blast_energy) return;
+    const energy_blast = player.energy_option.blast_energy ?? session.energyOption.blast_energy;
+    if (player.energy < energy_blast) return;
     updatePlayer(
       player.player_id,
-      (p) => ({ ...p, energy: p.energy - session.energyOption.blast_energy }),
+      (p) => ({ ...p, energy: p.energy - energy_blast }),
       {
         state: State.BLAST_ENERGY,
-        value: session.energyOption.blast_energy,
-        description: `Energy Blast −${session.energyOption.blast_energy}`,
+        value: energy_blast,
+        description: `Energy Blast −${energy_blast}`,
         snapshot_energy: player.energy,
       },
     );
   };
 
   const handleNextTurn = (player: Player) => {
+    const energy_charge = player.energy_option.charge_energy ?? session.energyOption.charge_energy;
+    const max_energy = player.energy_option.max_energy ?? session.energyOption.max_energy;
     const charged = Math.min(
-      session.energyOption.charge_energy,
-      session.energyOption.max_energy - player.energy,
+      energy_charge,
+      max_energy - player.energy,
     );
     updatePlayer(
       player.player_id,
@@ -559,7 +351,7 @@ export default function EnergyTrackerScreen() {
         onPress={() => setMenuVisible((prev) => !prev)}
       >
         <Ionicons
-          name="menu-sharp"
+          name={menuVisible ? "close-sharp" : "menu-sharp"}
           size={FontSize.lg}
           color={Colors.primaryDark}
         />

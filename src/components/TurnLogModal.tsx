@@ -11,9 +11,7 @@ import {
 import { State, type Player, type Turn } from "../types/game";
 import { useTheme } from "../hooks/useTheme";
 import { useMemo, useState } from "react";
-import type { ColorPalette } from "../constants/theme";
-
-
+import type { ColorPalette } from "../types/screen";
 
 type Props = {
   visible: boolean;
@@ -203,7 +201,6 @@ export default function TurnLogModal({
     >
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
-
           <View style={styles.sheetHeader}>
             <Text style={styles.title}>Turn Log</Text>
             {groups.length > 0 && (
@@ -252,7 +249,11 @@ export default function TurnLogModal({
   );
 }
 
-const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
+const makeStyles = (
+  Colors: ColorPalette,
+  Spacing: typeof import("../constants/theme").Spacing,
+  FontSize: typeof import("../constants/theme").FontSize,
+) =>
   StyleSheet.create({
     overlay: {
       flex: 1,

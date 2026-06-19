@@ -18,6 +18,7 @@ export type Player = {
   playerName: string;
   energy: number;
   turn_log: Turn[];
+  energy_option: EnergyOption;
 };
 
 export type EnergyOption = {
