@@ -22,6 +22,8 @@ import { useGameSession } from "../hooks/useGameSession";
 import PlayerCountModal from "../components/PlayerCountModal";
 import EnergyOptionsModal from "../components/EnergyOptionsModal";
 import TurnLogModal from "../components/TurnLogModal";
+import { StatusBar } from "expo-status-bar";
+import { NavigationBar } from "expo-navigation-bar";
 
 const getLayouts = (numPlayers: number = 1): LayoutConfig[] =>
   LAYOUTS[numPlayers] ?? LAYOUTS[1]!;
@@ -287,6 +289,9 @@ export default function EnergyTrackerScreen() {
 
   return (
     <View style={styles.container}>
+
+      <StatusBar hidden />
+      <NavigationBar hidden />
 
       <RandomizerModal
         visible={randomizerVisible}

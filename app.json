@@ -23,16 +23,25 @@
     },
     "plugins": [
       "expo-router",
-      "expo-navigation-bar",
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": true,
+          "style": "auto"
+        }
+      ],
       "expo-font",
       "expo-status-bar",
-      ["expo-build-properties", {
-        "android": {
-          "gradleProperties": {
-            "org.gradle.java.home": "C:\\\\Program Files\\\\Java\\\\jdk-17"
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "gradleProperties": {
+              "org.gradle.java.home": "C:\\\\Program Files\\\\Java\\\\jdk-17"
+            }
           }
         }
-      }]
+      ]
     ]
   }
 }
