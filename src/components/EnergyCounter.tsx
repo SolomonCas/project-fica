@@ -309,7 +309,7 @@ const makeStyles = (
       opacity: 0.3,
     },
     centerBlock: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       alignItems: "center",
       justifyContent: "center",
     },

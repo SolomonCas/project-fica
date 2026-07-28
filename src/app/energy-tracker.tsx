@@ -10,7 +10,6 @@ import {
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Ionicons, FontAwesome5 } from "@expo/vector-icons";
-import { SystemBars } from "react-native-edge-to-edge";
 
 import EnergyCounter from "../components/EnergyCounter";
 import RandomizerModal from "../components/RandomizerModal";
@@ -288,7 +287,6 @@ export default function EnergyTrackerScreen() {
 
   return (
     <View style={styles.container}>
-      <SystemBars hidden={true} />
 
       <RandomizerModal
         visible={randomizerVisible}
@@ -403,7 +401,7 @@ const makeStyles = (
   StyleSheet.create({
     container: { flex: 1 },
     playersContainer: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       flexDirection: "row",
       flexWrap: "wrap",
     },
@@ -425,7 +423,7 @@ const makeStyles = (
       zIndex: 10,
     },
     dismissOverlay: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: "rgba(0,0,0,0.45)",
       zIndex: 20,
     },

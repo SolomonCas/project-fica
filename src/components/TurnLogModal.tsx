@@ -23,7 +23,7 @@ type Props = {
 const STATE_LABELS: Record<State, string> = {
   [State.GAIN_ENERGY]: "＋ Gained",
   [State.LOSS_ENERGY]: "－ Lost",
-  [State.BLAST_ENERGY]: "⚡ Blast",
+  [State.BLAST_ENERGY]: "Energy Blast",
   [State.NEXT_TURN]: "↻ Next Turn",
 };
 

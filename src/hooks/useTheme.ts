@@ -1,5 +1,6 @@
 import { useColorScheme } from 'react-native';
-import { DarkColors, LightColors, type ColorPalette, Spacing, FontSize } from '../constants/theme';
+import { DarkColors, LightColors, Spacing, FontSize } from '../constants/theme';
+import type { ColorPalette } from '../types/screen';
 
 export type Theme = {
   Colors: ColorPalette;

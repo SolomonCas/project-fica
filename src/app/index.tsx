@@ -3,7 +3,7 @@ import { Text, Pressable, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 
 import { useTheme } from "../hooks/useTheme";
-import type { ColorPalette } from "../constants/theme";
+import type { ColorPalette } from "../types/screen";
 
 export default function MainScreen() {
   const { Colors, Spacing, FontSize } = useTheme();

@@ -7,12 +7,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": true
     },
@@ -21,8 +15,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.anonymous.projectfica"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -30,7 +24,15 @@
     "plugins": [
       "expo-router",
       "expo-navigation-bar",
-      "react-native-edge-to-edge"
+      "expo-font",
+      "expo-status-bar",
+      ["expo-build-properties", {
+        "android": {
+          "gradleProperties": {
+            "org.gradle.java.home": "C:\\\\Program Files\\\\Java\\\\jdk-17"
+          }
+        }
+      }]
     ]
   }
 }
