@@ -5,9 +5,10 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Pressable,
   ScrollView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../hooks/useTheme";
 import type { ColorPalette } from "../types/screen";
 import type { EnergyOption } from "../types/game";
@@ -96,96 +97,112 @@ export default function EnergyOptionsModal({
 
   return (
     <Modal
-      transparent
-      statusBarTranslucent
+      transparent={false}
+      presentationStyle="fullScreen"
       animationType="slide"
       visible={visible}
       onRequestClose={onClose}
       onShow={handleOpen}
+      statusBarTranslucent
     >
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
-          <Text style={styles.title}>Energy Settings</Text>
-
-          <ScrollView
-            style={styles.scroll}
-            showsVerticalScrollIndicator={false}
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.title}>ENERGY SETTINGS</Text>
+          <TouchableOpacity
+            onPress={onClose}
+            style={styles.closeBtn}
+            activeOpacity={0.7}
           >
-            {FIELDS.map(({ key, label, description }) => (
-              <View key={key} style={styles.row}>
-                <View style={styles.rowInfo}>
-                  <Text style={styles.rowLabel}>{label}</Text>
-                  <Text style={styles.rowDesc}>{description}</Text>
-                </View>
-                <View style={styles.stepper}>
-                  <TouchableOpacity
-                    style={styles.stepBtn}
-                    onPress={() => adjust(key, -1)}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.stepBtnText}>−</Text>
-                  </TouchableOpacity>
-                  <Text style={styles.stepValue}>{draft[key]}</Text>
-                  <TouchableOpacity
-                    style={styles.stepBtn}
-                    onPress={() => adjust(key, 1)}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.stepBtnText}>+</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ))}
-          </ScrollView>
+            <Ionicons name="close" size={24} color={Colors.muted} />
+          </TouchableOpacity>
+        </View>
 
-          <View style={styles.actions}>
-            <TouchableOpacity
-              style={styles.cancelBtn}
-              onPress={onClose}
-              activeOpacity={0.75}
-            >
-              <Text style={styles.cancelBtnText}>Cancel</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.saveBtn}
-              onPress={handleSave}
-              activeOpacity={0.75}
-            >
-              <Text style={styles.saveBtnText}>Save & Restart</Text>
-            </TouchableOpacity>
-          </View>
-        </Pressable>
-      </Pressable>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {FIELDS.map(({ key, label, description }) => (
+            <View key={key} style={styles.row}>
+              <View style={styles.rowInfo}>
+                <Text style={styles.rowLabel}>{label}</Text>
+                <Text style={styles.rowDesc}>{description}</Text>
+              </View>
+              <View style={styles.stepper}>
+                <TouchableOpacity
+                  style={styles.stepBtn}
+                  onPress={() => adjust(key, -1)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.stepBtnText}>−</Text>
+                </TouchableOpacity>
+                <Text style={styles.stepValue}>{draft[key]}</Text>
+                <TouchableOpacity
+                  style={styles.stepBtn}
+                  onPress={() => adjust(key, 1)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.stepBtnText}>+</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+
+        <View style={styles.actions}>
+          <TouchableOpacity
+            style={styles.cancelBtn}
+            onPress={onClose}
+            activeOpacity={0.75}
+          >
+            <Text style={styles.cancelBtnText}>Cancel</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.saveBtn}
+            onPress={handleSave}
+            activeOpacity={0.75}
+          >
+            <Text style={styles.saveBtnText}>Save & Restart</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
     </Modal>
   );
 }
 
 const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
   StyleSheet.create({
-    overlay: {
+    container: {
       flex: 1,
-      backgroundColor: "rgba(0,0,0,0.6)",
-      justifyContent: "flex-end",
+      backgroundColor: Colors.background,
     },
-    sheet: {
-      backgroundColor: Colors.surface,
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
-      padding: Spacing.lg,
-      paddingBottom: Spacing.xl,
-      borderTopWidth: 1,
-      borderColor: Colors.border + "44",
-      maxHeight: "80%",
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: Colors.muted + "33",
     },
     title: {
-      color: Colors.text,
-      fontSize: FontSize.lg,
-      fontWeight: "700",
-      letterSpacing: 1,
+      flex: 1,
       textAlign: "center",
-      marginBottom: Spacing.md,
+      color: Colors.muted,
+      fontSize: FontSize.sm,
+      letterSpacing: 4,
+      fontWeight: "600",
     },
-    scroll: { width: "100%" },
+    closeBtn: {
+      position: "absolute",
+      right: Spacing.lg,
+      padding: Spacing.xs,
+    },
+    scroll: { flex: 1 },
+    scrollContent: {
+      paddingHorizontal: Spacing.lg,
+      paddingTop: Spacing.md,
+    },
     row: {
       flexDirection: "row",
       alignItems: "center",
@@ -237,7 +254,7 @@ const makeStyles = (Colors: ColorPalette, Spacing: any, FontSize: any) =>
     actions: {
       flexDirection: "row",
       gap: Spacing.md,
-      marginTop: Spacing.lg,
+      padding: Spacing.lg,
     },
     cancelBtn: {
       flex: 1,

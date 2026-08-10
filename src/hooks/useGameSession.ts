@@ -72,7 +72,7 @@ export function useGameSession() {
   const updatePlayer = (
     id: string,
     transform: (p: Player) => Player,
-    logEntry: Omit<Turn, "no">, // caller provides everything except turn number
+    logEntry?: Omit<Turn, "no">, // caller provides everything except turn number
   ) => {
     setSession((prev) => {
       const next: GameSession = {

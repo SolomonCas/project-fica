@@ -24,13 +24,13 @@ import EnergyOptionsModal from "../components/EnergyOptionsModal";
 import TurnLogModal from "../components/TurnLogModal";
 import { StatusBar } from "expo-status-bar";
 import { NavigationBar } from "expo-navigation-bar";
+import RippleButton from "../components/RippleButton";
 
 const getLayouts = (numPlayers: number = 1): LayoutConfig[] =>
   LAYOUTS[numPlayers] ?? LAYOUTS[1]!;
 
 const getLayout = (numPlayers: number, index: number): LayoutConfig =>
   getLayouts(numPlayers)[index % getLayouts(numPlayers).length]!;
-
 
 export default function EnergyTrackerScreen() {
   const { Colors, Spacing, FontSize } = useTheme();
@@ -57,8 +57,10 @@ export default function EnergyTrackerScreen() {
   const [layoutPickerVisible, setLayoutPickerVisible] = useState(false);
 
   const handleIncrement = (player: Player, input_inc?: number) => {
-    const max_energy = player.energy_option.max_energy ?? session.energyOption.max_energy;
-    const inc_energy = player.energy_option.inc_energy ?? session.energyOption.max_energy;
+    const max_energy =
+      player.energy_option.max_energy ?? session.energyOption.max_energy;
+    const inc_energy =
+      player.energy_option.inc_energy ?? session.energyOption.max_energy;
     if (
       player.energy >= max_energy ||
       (input_inc !== undefined && input_inc === 0)
@@ -88,7 +90,9 @@ export default function EnergyTrackerScreen() {
     )
       return;
     const lost = Math.min(
-      input_dec ?? player.energy_option.dec_energy ?? session.energyOption.dec_energy,
+      input_dec ??
+        player.energy_option.dec_energy ??
+        session.energyOption.dec_energy,
       player.energy,
     );
     updatePlayer(player.player_id, (p) => ({ ...p, energy: p.energy - lost }), {
@@ -100,7 +104,8 @@ export default function EnergyTrackerScreen() {
   };
 
   const handleEnergyBlast = (player: Player) => {
-    const energy_blast = player.energy_option.blast_energy ?? session.energyOption.blast_energy;
+    const energy_blast =
+      player.energy_option.blast_energy ?? session.energyOption.blast_energy;
     if (player.energy < energy_blast) return;
     updatePlayer(
       player.player_id,
@@ -115,12 +120,11 @@ export default function EnergyTrackerScreen() {
   };
 
   const handleNextTurn = (player: Player) => {
-    const energy_charge = player.energy_option.charge_energy ?? session.energyOption.charge_energy;
-    const max_energy = player.energy_option.max_energy ?? session.energyOption.max_energy;
-    const charged = Math.min(
-      energy_charge,
-      max_energy - player.energy,
-    );
+    const energy_charge =
+      player.energy_option.charge_energy ?? session.energyOption.charge_energy;
+    const max_energy =
+      player.energy_option.max_energy ?? session.energyOption.max_energy;
+    const charged = Math.min(energy_charge, max_energy - player.energy);
     updatePlayer(
       player.player_id,
       (p) => ({ ...p, energy: p.energy + charged }),
@@ -132,6 +136,16 @@ export default function EnergyTrackerScreen() {
       },
     );
     advanceTurn();
+  };
+
+  const handleUpdatePlayerEnergyOption = (
+    player: Player,
+    patch: Partial<EnergyOption>,
+  ) => {
+    updatePlayer(player.player_id, (prev) => ({
+      ...prev,
+      energy_option: { ...prev.energy_option, ...patch },
+    }));
   };
 
   const handleRestart = () => {
@@ -289,7 +303,6 @@ export default function EnergyTrackerScreen() {
 
   return (
     <View style={styles.container}>
-
       <StatusBar hidden />
       <NavigationBar hidden />
 
@@ -342,6 +355,7 @@ export default function EnergyTrackerScreen() {
               onDecrement={handleDecrement}
               onEnergyBlast={handleEnergyBlast}
               onNextTurn={handleNextTurn}
+              onUpdateEnergyOption={handleUpdatePlayerEnergyOption}
               style={tile?.style}
               rotation={tile?.rotation}
             />
@@ -372,10 +386,9 @@ export default function EnergyTrackerScreen() {
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-              {menuItems.map((item, idx) => (
+              {menuItems.map((item) => (
                 <View key={item.key}>
-                  {idx > 0 && <View style={styles.menuDivider} />}
-                  <Pressable style={styles.menuItem} onPress={item.onPress}>
+                  <RippleButton style={styles.menuItem} onPress={item.onPress}>
                     <View style={styles.menuItemInner}>
                       <View style={styles.menuItemIcon}>{item.icon}</View>
                       <Text
@@ -387,7 +400,7 @@ export default function EnergyTrackerScreen() {
                         {item.label}
                       </Text>
                     </View>
-                  </Pressable>
+                  </RippleButton>
                 </View>
               ))}
             </ScrollView>
@@ -448,15 +461,6 @@ const makeStyles = (
       shadowOpacity: 0.35,
       shadowRadius: 12,
       zIndex: 30,
-    },
-    dragHandle: {
-      alignSelf: "center",
-      width: 36,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: Colors.muted,
-      opacity: 0.4,
-      marginBottom: Spacing.sm,
     },
     menuItem: {
       paddingVertical: Spacing.md,

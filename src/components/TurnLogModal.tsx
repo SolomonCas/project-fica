@@ -3,11 +3,12 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Pressable,
   ScrollView,
   StyleSheet,
   LayoutAnimation,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { State, type Player, type Turn } from "../types/game";
 import { useTheme } from "../hooks/useTheme";
 import { useMemo, useState } from "react";
@@ -66,10 +67,9 @@ function buildTurnGroups(players: Player[]): TurnGroup[] {
   });
 
   return Array.from(map.entries())
-    .sort(([a], [b]) => a - b) // ascending by turn number
+    .sort(([a], [b]) => a - b)
     .map(([turnNo, actions]) => ({
       turnNo,
-      // within a turn, sort by entryIndex ascending so actions are in order
       actions: actions.sort((a, b) => a.entryIndex - b.entryIndex),
     }));
 }
@@ -102,7 +102,6 @@ function TurnSection({
 
   return (
     <View style={styles.section}>
-      {/* Turn header — always visible, tap to collapse */}
       <TouchableOpacity
         style={styles.sectionHeader}
         onPress={toggle}
@@ -123,7 +122,6 @@ function TurnSection({
         </Text>
       </TouchableOpacity>
 
-      {/* Collapsible action list */}
       {expanded && (
         <View style={styles.actionList}>
           {group.actions.map((item) => (
@@ -136,14 +134,12 @@ function TurnSection({
               }}
               activeOpacity={0.7}
             >
-              {/* Player badge */}
               <View style={styles.playerBadge}>
                 <Text style={styles.playerBadgeText}>
                   P{item.playerIndex + 1}
                 </Text>
               </View>
 
-              {/* Action info */}
               <View style={styles.actionInfo}>
                 <Text style={styles.playerName}>{item.playerName}</Text>
                 <View style={styles.actionMeta}>
@@ -168,7 +164,6 @@ function TurnSection({
                 </View>
               </View>
 
-              {/* Revert */}
               <Text style={styles.revertHint}>Revert</Text>
             </TouchableOpacity>
           ))}
@@ -193,58 +188,57 @@ export default function TurnLogModal({
 
   return (
     <Modal
-      transparent
-      statusBarTranslucent
+      transparent={false}
+      presentationStyle="fullScreen"
       animationType="slide"
       visible={visible}
       onRequestClose={onClose}
+      statusBarTranslucent
     >
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
-          <View style={styles.sheetHeader}>
-            <Text style={styles.title}>Turn Log</Text>
-            {groups.length > 0 && (
-              <Text style={styles.subtitle}>
-                {groups.length} {groups.length === 1 ? "turn" : "turns"} ·{" "}
-                {players.reduce((acc, p) => acc + p.turn_log.length, 0)} actions
-              </Text>
-            )}
-          </View>
-
-          {groups.length === 0 ? (
-            <Text style={styles.empty}>No actions recorded yet.</Text>
-          ) : (
-            <ScrollView
-              style={styles.scroll}
-              showsVerticalScrollIndicator={false}
-            >
-              {groups.map((group) => (
-                <TurnSection
-                  key={group.turnNo}
-                  group={group}
-                  stateColors={stateColors}
-                  styles={styles}
-                  Colors={Colors}
-                  FontSize={FontSize}
-                  Spacing={Spacing}
-                  onRevert={onRevert}
-                  onClose={onClose}
-                  // Only the latest turn is expanded by default
-                  defaultExpanded={group.turnNo === lastTurnNo}
-                />
-              ))}
-            </ScrollView>
-          )}
-
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.title}>TURN LOG</Text>
           <TouchableOpacity
             onPress={onClose}
             style={styles.closeBtn}
-            activeOpacity={0.75}
+            activeOpacity={0.7}
           >
-            <Text style={styles.closeBtnText}>Close</Text>
+            <Ionicons name="close" size={24} color={Colors.muted} />
           </TouchableOpacity>
-        </Pressable>
-      </Pressable>
+        </View>
+
+        {groups.length > 0 && (
+          <Text style={styles.subtitle}>
+            {groups.length} {groups.length === 1 ? "turn" : "turns"} ·{" "}
+            {players.reduce((acc, p) => acc + p.turn_log.length, 0)} actions
+          </Text>
+        )}
+
+        {groups.length === 0 ? (
+          <Text style={styles.empty}>No actions recorded yet.</Text>
+        ) : (
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {groups.map((group) => (
+              <TurnSection
+                key={group.turnNo}
+                group={group}
+                stateColors={stateColors}
+                styles={styles}
+                Colors={Colors}
+                FontSize={FontSize}
+                Spacing={Spacing}
+                onRevert={onRevert}
+                onClose={onClose}
+                defaultExpanded={group.turnNo === lastTurnNo}
+              />
+            ))}
+          </ScrollView>
+        )}
+      </SafeAreaView>
     </Modal>
   );
 }
@@ -255,39 +249,42 @@ const makeStyles = (
   FontSize: typeof import("../constants/theme").FontSize,
 ) =>
   StyleSheet.create({
-    overlay: {
+    container: {
       flex: 1,
-      top: 0,
-      backgroundColor: "rgba(0,0,0,0.6)",
-      justifyContent: "flex-end",
+      backgroundColor: Colors.background,
     },
-    sheet: {
-      backgroundColor: Colors.surface,
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
-      padding: Spacing.lg,
-      paddingBottom: Spacing.xl,
-      borderTopWidth: 1,
-      borderColor: Colors.border + "44",
-      maxHeight: "80%",
-    },
-    sheetHeader: {
+    header: {
+      flexDirection: "row",
       alignItems: "center",
-      marginBottom: Spacing.md,
-      gap: 2,
+      justifyContent: "center",
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: Spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: Colors.muted + "33",
     },
     title: {
-      color: Colors.text,
-      fontSize: FontSize.lg,
-      fontWeight: "700",
+      flex: 1,
+      textAlign: "center",
+      color: Colors.muted,
+      fontSize: FontSize.sm,
+      letterSpacing: 4,
+      fontWeight: "600",
+    },
+    closeBtn: {
+      position: "absolute",
+      right: Spacing.lg,
+      padding: Spacing.xs,
     },
     subtitle: {
       color: Colors.muted,
       fontSize: FontSize.sm,
       letterSpacing: 1,
+      textAlign: "center",
+      marginTop: Spacing.md,
     },
-    scroll: {
-      width: "100%",
+    scroll: { flex: 1 },
+    scrollContent: {
+      padding: Spacing.lg,
     },
     empty: {
       color: Colors.muted,
@@ -405,16 +402,5 @@ const makeStyles = (
       fontSize: FontSize.sm,
       letterSpacing: 1,
       opacity: 0.8,
-    },
-
-    closeBtn: {
-      marginTop: Spacing.lg,
-      alignItems: "center",
-    },
-    closeBtnText: {
-      color: Colors.muted,
-      fontSize: FontSize.sm,
-      letterSpacing: 2,
-      padding: Spacing.md,
     },
   });

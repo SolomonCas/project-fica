@@ -13,6 +13,7 @@ import EnergyInputModal from "./EnergyInputModal";
 import { useTheme } from "../hooks/useTheme";
 import type { ColorPalette } from "../types/screen";
 import type { EnergyOption, Player } from "../types/game";
+import EnergyOptionsPanel from "./EnergyOptionsPanel";
 
 
 
@@ -25,6 +26,7 @@ type Props = {
   onDecrement: (player: Player, input_dec?: number) => void;
   onEnergyBlast: (player: Player) => void;
   onNextTurn: (player: Player) => void;
+  onUpdateEnergyOption: (player: Player, patch: Partial<EnergyOption>) => void;
 };
 
 export default function EnergyCounter({
@@ -36,6 +38,7 @@ export default function EnergyCounter({
   onDecrement,
   onEnergyBlast,
   onNextTurn,
+  onUpdateEnergyOption
 }: Props) {
   const { Colors, Spacing, FontSize } = useTheme();
   const styles = useMemo(() => makeStyles(Colors, Spacing, FontSize), [Colors]);
@@ -45,7 +48,6 @@ export default function EnergyCounter({
   const lossAnim = useRef(new Animated.Value(0)).current;
 
   const [compSize, setCompSize] = useState({ width: 0, height: 0 });
-  const [isModalVisible, setIsModalVisible] = useState(false);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -165,25 +167,25 @@ export default function EnergyCounter({
       />
 
       {/* First half (left or top) */}
-      <TouchableOpacity
+      {/* <TouchableOpacity
         style={[styles.half, firstHalfStyle]}
         onPress={firstHandler}
         activeOpacity={0.85}
       >
         <Text style={[styles.halfHint, rotateStyle]}>{firstHint}</Text>
-      </TouchableOpacity>
+      </TouchableOpacity> */}
 
       {/* Second half (right or bottom) */}
-      <TouchableOpacity
+      {/* <TouchableOpacity
         style={[styles.half, secondHalfStyle]}
         onPress={secondHandler}
         activeOpacity={0.85}
       >
         <Text style={[styles.halfHint, rotateStyle]}>{secondHint}</Text>
-      </TouchableOpacity>
+      </TouchableOpacity> */}
 
       {/* Center block: absoluteFill overlay, rotated in place */}
-      <View style={[styles.centerBlock, rotateStyle]} pointerEvents="box-none">
+      {/* <View style={[styles.centerBlock, rotateStyle]} pointerEvents="box-none">
         <View
           style={[styles.centerInteractive, { gap: centerGap }]}
           pointerEvents="box-none"
@@ -248,7 +250,9 @@ export default function EnergyCounter({
             </Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </View> */}
+
+      <EnergyOptionsPanel player={player} baseOption={energyOption} rotation={rotation} onChange={(patch) => onUpdateEnergyOption?.(player, patch)} />
 
       <EnergyInputModal
         visible={inputModalVisible}
