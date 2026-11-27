@@ -7,24 +7,27 @@ import {
   ScrollView,
   type ViewStyle,
 } from "react-native";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useRouter } from "expo-router";
 import { Ionicons, FontAwesome5 } from "@expo/vector-icons";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import EnergyCounter from "../components/EnergyCounter";
 import RandomizerModal from "../components/RandomizerModal";
 import LayoutPickerModal from "../components/LayoutPickerModal";
+import PlayerCountModal from "../components/PlayerCountModal";
+import EnergyOptionsModal from "../components/EnergyOptionsModal";
+import TurnLogModal from "../components/TurnLogModal";
+import RippleButton from "../components/RippleButton";
+import PlayerEnergyOptions from "../components/PlayerEnergyOptions";
+
 import { LAYOUTS } from "../constants/energy-counter-layout";
 import type { LayoutConfig, ColorPalette } from "../types/screen";
 import { useTheme } from "../hooks/useTheme";
 import { type EnergyOption, type Player, State } from "../types/game";
 import { useGameSession } from "../hooks/useGameSession";
-import PlayerCountModal from "../components/PlayerCountModal";
-import EnergyOptionsModal from "../components/EnergyOptionsModal";
-import TurnLogModal from "../components/TurnLogModal";
 import { StatusBar } from "expo-status-bar";
 import { NavigationBar } from "expo-navigation-bar";
-import RippleButton from "../components/RippleButton";
 
 const getLayouts = (numPlayers: number = 1): LayoutConfig[] =>
   LAYOUTS[numPlayers] ?? LAYOUTS[1]!;
@@ -60,16 +63,19 @@ export default function EnergyTrackerScreen() {
     const max_energy =
       player.energy_option.max_energy ?? session.energyOption.max_energy;
     const inc_energy =
-      player.energy_option.inc_energy ?? session.energyOption.max_energy;
+      player.energy_option.inc_energy ?? session.energyOption.inc_energy;
+
     if (
       player.energy >= max_energy ||
       (input_inc !== undefined && input_inc === 0)
     )
       return;
+
     const gained = Math.min(
       input_inc ?? inc_energy,
       max_energy - player.energy,
     );
+
     updatePlayer(
       player.player_id,
       (p) => ({ ...p, energy: p.energy + gained }),
@@ -302,7 +308,7 @@ export default function EnergyTrackerScreen() {
   if (!loaded) return null;
 
   return (
-    <View style={styles.container}>
+    <GestureHandlerRootView style={styles.container}>
       <StatusBar hidden />
       <NavigationBar hidden />
 
@@ -347,18 +353,26 @@ export default function EnergyTrackerScreen() {
         {session.players.map((player, index) => {
           const tile = layout.tiles[index];
           return (
-            <EnergyCounter
-              key={player.player_id}
-              player={player}
-              energyOption={session.energyOption}
-              onIncrement={handleIncrement}
-              onDecrement={handleDecrement}
-              onEnergyBlast={handleEnergyBlast}
-              onNextTurn={handleNextTurn}
-              onUpdateEnergyOption={handleUpdatePlayerEnergyOption}
-              style={tile?.style}
-              rotation={tile?.rotation}
-            />
+            <Fragment key={player.player_id}>
+              <EnergyCounter
+                key={player.player_id}
+                player={player}
+                energyOption={session.energyOption}
+                onIncrement={handleIncrement}
+                onDecrement={handleDecrement}
+                onEnergyBlast={handleEnergyBlast}
+                onNextTurn={handleNextTurn}
+                style={tile?.style}
+                rotation={tile?.rotation}
+              />
+
+              {/* <PlayerEnergyOptions
+                player={player}
+                baseOption={session.energyOption}
+                rotation={tile?.rotation}
+                onChange={(patch) => handleUpdatePlayerEnergyOption(player, patch)}
+              /> */}
+            </Fragment>
           );
         })}
       </View>
@@ -407,7 +421,7 @@ export default function EnergyTrackerScreen() {
           </View>
         </>
       )}
-    </View>
+    </GestureHandlerRootView>
   );
 }
 

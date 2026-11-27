@@ -1,4 +1,4 @@
-import { useRef, useState, useMemo } from "react";
+import { useRef, useState, useMemo, useEffect } from "react";
 import {
   View,
   Text,
@@ -13,7 +13,6 @@ import EnergyInputModal from "./EnergyInputModal";
 import { useTheme } from "../hooks/useTheme";
 import type { ColorPalette } from "../types/screen";
 import type { EnergyOption, Player } from "../types/game";
-import EnergyOptionsPanel from "./EnergyOptionsPanel";
 
 
 
@@ -26,7 +25,6 @@ type Props = {
   onDecrement: (player: Player, input_dec?: number) => void;
   onEnergyBlast: (player: Player) => void;
   onNextTurn: (player: Player) => void;
-  onUpdateEnergyOption: (player: Player, patch: Partial<EnergyOption>) => void;
 };
 
 export default function EnergyCounter({
@@ -38,7 +36,6 @@ export default function EnergyCounter({
   onDecrement,
   onEnergyBlast,
   onNextTurn,
-  onUpdateEnergyOption
 }: Props) {
   const { Colors, Spacing, FontSize } = useTheme();
   const styles = useMemo(() => makeStyles(Colors, Spacing, FontSize), [Colors]);
@@ -46,6 +43,56 @@ export default function EnergyCounter({
   const [inputModalVisible, setInputModalVisible] = useState<boolean>(false);
   const gainAnim = useRef(new Animated.Value(0)).current;
   const lossAnim = useRef(new Animated.Value(0)).current;
+
+  // Gains and losses each get their own running total, fade and timer, so a
+  // "+" popup never depends on what the "−" side is doing (and vice versa).
+  // Derived from player.energy so clamping, modal edits, blast and charge
+  // all report the real amount.
+  const [gainDelta, setGainDelta] = useState(0);
+  const [lossDelta, setLossDelta] = useState(0);
+  const gainFade = useRef(new Animated.Value(0)).current;
+  const lossFade = useRef(new Animated.Value(0)).current;
+  const gainTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const lossTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const prevEnergy = useRef(player.energy);
+
+  const showDelta = (
+    amount: number,
+    setValue: React.Dispatch<React.SetStateAction<number>>,
+    fade: Animated.Value,
+    timer: React.MutableRefObject<ReturnType<typeof setTimeout> | undefined>,
+  ) => {
+    setValue((d) => d + amount);
+    fade.stopAnimation();
+    fade.setValue(1);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      Animated.timing(fade, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }).start(() => setValue(0));
+    }, 900);
+  };
+
+  useEffect(() => {
+    const diff = player.energy - prevEnergy.current;
+    prevEnergy.current = player.energy;
+    if (diff > 0) showDelta(diff, setGainDelta, gainFade, gainTimer);
+    else if (diff < 0) showDelta(-diff, setLossDelta, lossFade, lossTimer);
+  }, [player.energy]);
+
+  useEffect(
+    () => () => {
+      clearTimeout(gainTimer.current);
+      clearTimeout(lossTimer.current);
+    },
+    [],
+  );
 
   const [compSize, setCompSize] = useState({ width: 0, height: 0 });
 
@@ -139,6 +186,35 @@ export default function EnergyCounter({
   const firstHint = firstIsIncrement ? "+" : "−";
   const secondHint = firstIsIncrement ? "−" : "+";
 
+  // Each half shows only its own delta: "+" half → gain, "−" half → loss.
+  const gainText = gainDelta > 0 && (
+    <Animated.Text
+      pointerEvents="none"
+      style={[
+        styles.delta,
+        { color: Colors.gainEnergy, opacity: gainFade },
+        rotateStyle,
+      ]}
+    >
+      {`+${gainDelta}`}
+    </Animated.Text>
+  );
+  const lossText = lossDelta > 0 && (
+    <Animated.Text
+      pointerEvents="none"
+      style={[
+        styles.delta,
+        { color: Colors.lossEnergy, opacity: lossFade },
+        rotateStyle,
+      ]}
+    >
+      {`−${lossDelta}`}
+    </Animated.Text>
+  );
+
+  const firstDeltaText = firstIsIncrement ? gainText : lossText;
+  const secondDeltaText = firstIsIncrement ? lossText : gainText;
+
   const firstHalfStyle = isVertical ? styles.halfTop : styles.halfLeft;
   const secondHalfStyle = isVertical ? styles.halfBottom : styles.halfRight;
 
@@ -167,25 +243,27 @@ export default function EnergyCounter({
       />
 
       {/* First half (left or top) */}
-      {/* <TouchableOpacity
+       <TouchableOpacity
         style={[styles.half, firstHalfStyle]}
         onPress={firstHandler}
         activeOpacity={0.85}
       >
+        {firstDeltaText}
         <Text style={[styles.halfHint, rotateStyle]}>{firstHint}</Text>
-      </TouchableOpacity> */}
+      </TouchableOpacity>
 
       {/* Second half (right or bottom) */}
-      {/* <TouchableOpacity
+      <TouchableOpacity
         style={[styles.half, secondHalfStyle]}
         onPress={secondHandler}
         activeOpacity={0.85}
       >
-        <Text style={[styles.halfHint, rotateStyle]}>{secondHint}</Text>
-      </TouchableOpacity> */}
+        {secondDeltaText}
+        <Text style={[styles.halfHint, rotateStyle]}>{secondHint}</Text> 
+      </TouchableOpacity>
 
       {/* Center block: absoluteFill overlay, rotated in place */}
-      {/* <View style={[styles.centerBlock, rotateStyle]} pointerEvents="box-none">
+      <View style={[styles.centerBlock, rotateStyle]} pointerEvents="box-none">
         <View
           style={[styles.centerInteractive, { gap: centerGap }]}
           pointerEvents="box-none"
@@ -250,9 +328,8 @@ export default function EnergyCounter({
             </Text>
           </TouchableOpacity>
         </View>
-      </View> */}
+      </View> 
 
-      <EnergyOptionsPanel player={player} baseOption={energyOption} rotation={rotation} onChange={(patch) => onUpdateEnergyOption?.(player, patch)} />
 
       <EnergyInputModal
         visible={inputModalVisible}
@@ -277,7 +354,9 @@ const makeStyles = (
     container: {
       flexDirection: "row",
       overflow: "hidden",
-      borderWidth: 1,
+      // Thin divider only: two touching tiles add up to a 1px line. The outer
+      // frame border is drawn by the container in energy-tracker.tsx.
+      borderWidth: 0.5,
       borderColor: Colors.primaryDark,
     },
     // Switched to column when rotation is 90° or 270°
@@ -311,6 +390,13 @@ const makeStyles = (
       fontSize: 48,
       fontWeight: "200",
       opacity: 0.3,
+    },
+    // Sits just under the +/− hint inside its half
+    delta: {
+      
+      position: "absolute",
+      fontSize: 40,
+      fontWeight: "700",
     },
     centerBlock: {
       ...StyleSheet.absoluteFill,

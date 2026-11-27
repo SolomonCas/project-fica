@@ -15,6 +15,13 @@ import type { Turn } from "../types/game";
 
 const SESSION_KEY = "game_session";
 
+// Consecutive gains (or losses) within this window collapse into one log entry.
+const MERGE_WINDOW_MS = 2000;
+const MERGEABLE_STATES = [State.GAIN_ENERGY, State.LOSS_ENERGY];
+
+const describeChange = (state: State, value: number) =>
+  state === State.GAIN_ENERGY ? `+${value} energy` : `-${value} energy`;
+
 const DEFAULT_ENERGY_OPTION: EnergyOption = {
   init_energy: INITIAL_ENERGY,
   inc_energy: INITIAL_INCREMENT,
@@ -30,7 +37,7 @@ const createPlayers = (count: number, energy_option: EnergyOption): Player[] =>
     playerName: `Player ${i + 1}`,
     energy: energy_option.init_energy,
     turn_log: [],
-    energy_option,
+    energy_option: { ...energy_option },
   }));
 
 const DEFAULT_SESSION: GameSession = {
@@ -41,6 +48,22 @@ const DEFAULT_SESSION: GameSession = {
   numPlayers: MIN_PLAYERS,
 };
 
+// Fill in fields missing from sessions saved by older versions of the app,
+// so handlers can rely on `energy_option` always being complete.
+const migrateSession = (raw: Partial<GameSession>): GameSession => {
+  const energyOption = { ...DEFAULT_ENERGY_OPTION, ...raw.energyOption };
+  return {
+    ...DEFAULT_SESSION,
+    ...raw,
+    energyOption,
+    players: (raw.players ?? DEFAULT_SESSION.players).map((p) => ({
+      ...p,
+      turn_log: p.turn_log ?? [],
+      energy_option: { ...energyOption, ...p.energy_option },
+    })),
+  };
+};
+
 export function useGameSession() {
   const [session, setSession] = useState<GameSession>(DEFAULT_SESSION);
   const [loaded, setLoaded] = useState(false);
@@ -49,7 +72,7 @@ export function useGameSession() {
     const load = async () => {
       try {
         const raw = await AsyncStorage.getItem(SESSION_KEY);
-        if (raw) setSession(JSON.parse(raw));
+        if (raw) setSession(migrateSession(JSON.parse(raw)));
       } catch (e) {
         console.warn("Failed to load session", e);
       } finally {
@@ -60,167 +83,146 @@ export function useGameSession() {
     load();
   }, []);
 
-  const persist = useCallback(async (next: GameSession) => {
-    setSession(next);
-    try {
-      await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next));
-    } catch (e) {
-      console.warn("Failed to save session", e);
-    }
-  }, []);
+  // Single place that persists the session. Waits for the initial load so the
+  // default session never overwrites a saved one.
+  useEffect(() => {
+    if (!loaded) return;
+    AsyncStorage.setItem(SESSION_KEY, JSON.stringify(session)).catch((e) =>
+      console.warn("Failed to save session", e),
+    );
+  }, [session, loaded]);
 
-  const updatePlayer = (
-    id: string,
-    transform: (p: Player) => Player,
-    logEntry?: Omit<Turn, "no">, // caller provides everything except turn number
-  ) => {
-    setSession((prev) => {
-      const next: GameSession = {
+  const updatePlayer = useCallback(
+    (
+      id: string,
+      transform: (p: Player) => Player,
+      logEntry?: Omit<Turn, "no">, // caller provides everything except turn number
+    ) => {
+      setSession((prev) => ({
         ...prev,
         players: prev.players.map((p) => {
           if (p.player_id !== id) return p;
           const updated = transform(p);
           if (!logEntry) return updated;
+
+          const now = Date.now();
+          const last = updated.turn_log[updated.turn_log.length - 1];
+          const canMerge =
+            last !== undefined &&
+            MERGEABLE_STATES.includes(logEntry.state) &&
+            last.state === logEntry.state &&
+            last.no === prev.currTurn &&
+            now - (last.at ?? 0) < MERGE_WINDOW_MS;
+
+          if (canMerge && last) {
+            const value = last.value + logEntry.value;
+            return {
+              ...updated,
+              turn_log: [
+                ...updated.turn_log.slice(0, -1),
+                {
+                  ...last,
+                  value,
+                  description: describeChange(last.state, value),
+                  at: now, // slide the window so a run of taps keeps merging
+                  // snapshot_energy stays the original pre-run value
+                },
+              ],
+            };
+          }
+
           return {
             ...updated,
-            turn_log: [...updated.turn_log, { no: prev.currTurn, ...logEntry }],
+            turn_log: [
+              ...updated.turn_log,
+              { no: prev.currTurn, at: now, ...logEntry },
+            ],
           };
         }),
-      };
-      AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next)).catch(() => {});
-      return next;
-    });
-  };
+      }));
+    },
+    [],
+  );
 
+  // Reverts a player to the state before `entryIndex` (removing that entry and
+  // everything after it). Undoing the last action is
+  // `revertToEntry(id, player.turn_log.length - 1)`.
   const revertToEntry = useCallback((playerId: string, entryIndex: number) => {
     setSession((prev) => {
-      const next: GameSession = {
-        ...prev,
-        players: prev.players.map((p) => {
-          if (p.player_id !== playerId) return p;
-          const entry = p.turn_log[entryIndex];
-          if (!entry) return p;
-          return {
-            ...p,
-            energy: entry.snapshot_energy,
-            turn_log: p.turn_log.slice(0, entryIndex), // remove this and all after
-          };
-        }),
-      };
-      AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next)).catch(() => {});
-      return next;
-    });
-  }, []);
-
-  const undoLastAction = useCallback((playerId: string) => {
-    setSession((prev) => {
       const player = prev.players.find((p) => p.player_id === playerId);
-      if (!player || player.turn_log.length === 0) return prev;
+      const entry = player?.turn_log[entryIndex];
+      if (!player || !entry) return prev;
 
-      const lastEntry = player.turn_log[player.turn_log.length - 1];
-      if (!lastEntry) return prev;
-      const next: GameSession = {
+      const removedTurns = player.turn_log
+        .slice(entryIndex)
+        .filter((e) => e.state === State.NEXT_TURN).length;
+
+      return {
         ...prev,
-        currTurn:
-          lastEntry.state === State.NEXT_TURN
-            ? Math.max(1, prev.currTurn - 1)
-            : prev.currTurn,
+        currTurn: Math.max(1, prev.currTurn - removedTurns),
         players: prev.players.map((p) =>
           p.player_id !== playerId
             ? p
             : {
                 ...p,
-                energy: lastEntry.value,
-                turn_log: p.turn_log.slice(0, -1),
+                energy: entry.snapshot_energy,
+                turn_log: p.turn_log.slice(0, entryIndex),
               },
         ),
       };
-
-      AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next)).catch(() => {});
-      return next;
     });
   }, []);
 
   const restartGame = useCallback(() => {
-    setSession((prev) => {
-      const next: GameSession = {
-        ...prev,
-        currTurn: 1,
-        players: createPlayers(prev.numPlayers, prev.energyOption),
-      };
-      AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next)).catch(() => {});
-      return next;
-    });
+    setSession((prev) => ({
+      ...prev,
+      currTurn: 1,
+      players: createPlayers(prev.numPlayers, prev.energyOption),
+    }));
   }, []);
 
   const setNumPlayers = useCallback((count: number) => {
-    setSession((prev) => {
-      const next: GameSession = {
-        ...prev,
-        numPlayers: count,
-        players: createPlayers(count, prev.energyOption),
-        currTurn: 1,
-      };
-      AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next)).catch(() => {});
-      return next;
-    });
+    setSession((prev) => ({
+      ...prev,
+      numPlayers: count,
+      players: createPlayers(count, prev.energyOption),
+      currTurn: 1,
+    }));
   }, []);
 
   const setEnergyOption = useCallback((option: EnergyOption) => {
-    setSession((prev) => {
-      const next: GameSession = {
-        ...prev,
-        energyOption: option,
-        players: createPlayers(prev.numPlayers, option),
-        currTurn: 1,
-      };
-      AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next)).catch(() => {});
-      return next;
-    });
+    setSession((prev) => ({
+      ...prev,
+      energyOption: option,
+      players: createPlayers(prev.numPlayers, option),
+      currTurn: 1,
+    }));
   }, []);
 
   const setPlayerEnergyOption = useCallback(
     (playerId: string, option: EnergyOption) => {
-      setSession((prev) => {
-        const next: GameSession = {
-          ...prev,
-          players: prev.players.map((p) =>
-            p.player_id !== playerId
-              ? p
-              : {
-                  ...p,
-                  energy_option: option,
-                },
-          ),
-        };
-
-        AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next)).catch(() => {});
-        return next;
-      });
+      setSession((prev) => ({
+        ...prev,
+        players: prev.players.map((p) =>
+          p.player_id !== playerId ? p : { ...p, energy_option: option },
+        ),
+      }));
     },
     [],
   );
 
-  const setLayout = useCallback(
-    (layout: number) => {
-      persist({ ...session, layout });
-    },
-    [session, persist],
-  );
+  const setLayout = useCallback((layout: number) => {
+    setSession((prev) => ({ ...prev, layout }));
+  }, []);
 
   const advanceTurn = useCallback(() => {
-    setSession((prev) => {
-      const next = { ...prev, currTurn: prev.currTurn + 1 };
-      AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next)).catch(() => {});
-      return next;
-    });
+    setSession((prev) => ({ ...prev, currTurn: prev.currTurn + 1 }));
   }, []);
 
   return {
     session,
     loaded,
     updatePlayer,
-    undoLastAction,
     revertToEntry,
     restartGame,
     setNumPlayers,

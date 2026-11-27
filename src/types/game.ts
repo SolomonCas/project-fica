@@ -7,6 +7,7 @@ export enum State {
 
 export type Turn = {
   no: number;
+  at?: number; // epoch ms when logged; used to order actions across players
   state: State;
   value: number; // Added/subracted energy
   description?: string;

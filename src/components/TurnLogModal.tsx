@@ -70,7 +70,14 @@ function buildTurnGroups(players: Player[]): TurnGroup[] {
     .sort(([a], [b]) => a - b)
     .map(([turnNo, actions]) => ({
       turnNo,
-      actions: actions.sort((a, b) => a.entryIndex - b.entryIndex),
+      // Chronological by timestamp. Entries saved before `at` existed fall
+      // back to grouping by player, then by position in that player's log.
+      actions: actions.sort(
+        (a, b) =>
+          (a.entry.at ?? 0) - (b.entry.at ?? 0) ||
+          a.playerIndex - b.playerIndex ||
+          a.entryIndex - b.entryIndex,
+      ),
     }));
 }
 
